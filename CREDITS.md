@@ -57,8 +57,10 @@ IPACS; this add-on is not affiliated with or endorsed by IPACS.
 
 ## References for the added parts
 
-Dimensions of the AIM-120C, AIM-9X and the 600 gal tank were measured from public images (Wikimedia Commons, public
-domain / CC; USAF fact sheets; designation-systems.net; The War Zone). Cockpit sounds other than the F/A-18's are
+Dimensions of the AIM-120C, AIM-9X, LAU-128, the 600 gal tank and its pylon, and of the ground equipment (R-11
+refueller, MJ-1C lift truck, MHU-141 munitions trailer) were measured from public images (Wikimedia Commons, public
+domain / CC; USAF fact sheets and photos; designation-systems.net; The War Zone). The refuelling receptacle's place
+follows public servicing videos; the F-22's is not published. Cockpit sounds other than the F/A-18's are
 synthesised by our own script, except the damage sounds (below).
 
 ## Damage sounds
@@ -77,6 +79,18 @@ Freesound (https://freesound.org), all released under CC0 (public domain dedicat
 
 The missile launch (outside, and muffled in the cockpit) is cut from "Rocket Launch.flac" by qubodup
 (freesound.org/s/182794, CC0; from a US Government video, public domain) by `source/aircraft/f22/make_launch_sound.py`.
+
+## g-load and buffet sounds
+
+The pilot's breathing in the mask, the anti-g suit filling and venting and the cockpit rattling in buffet are built by our script (`source/aircraft/f22/make_gload_sounds.py`) from recordings on
+Freesound (https://freesound.org), all released under CC0 (public domain dedication) - thank you to their authors:
+
+- "Mask Breathing (for Killer or other).ogg" by AWESOMETRAINMASTER1 (freesound.org/s/543010)
+- "Mask Breathing Sound" by Kodack (freesound.org/s/256519)
+- "Air release" by davidlay1 (freesound.org/s/416080)
+- "Slips air release v1" by mcpable (freesound.org/s/131934)
+- "Stovetop Heat Creaking 1" and "Stovetop Heat Creaking 3" by Filmscore (freesound.org/s/824870, freesound.org/s/824872)
+- "rattling screws.wav" by aerror (freesound.org/s/328766)
 
 ## Voice warnings
 

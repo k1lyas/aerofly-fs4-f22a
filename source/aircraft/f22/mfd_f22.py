@@ -7,12 +7,11 @@ x 110, values right-aligned in fixed fields. Green values, white section heads, 
 
   ENG  engines L / R: state (OFF, MOTOR, START, RUN, FADEC = stopped by its FADEC, WMILL = windmilling, SEIZED), N2, N1, EGT, fuel flow, thrust, nozzle, oil, vibration; APU and inlet temperature.
        (The Hornet's FUEL TEMP was a constant 20 C, EPR / CDP / TDP and its THRUST were made up from N2: gone.)
-       Fire switches: the ENG page keys as before (failures_f22).
-  FCS  surfaces L / R: deflection in degrees and status (OK / DEGD / HYD / JAM / LOST, breakage_f22.fcs_status);
-       hydraulics; FCS mode, vector, nozzle, authority; g limit, AoA, load and peak g, pitch rate. Keys DIR and VEC
-       (moved from SYS: they are flight control modes).
-  SYS  automatics and power: autothrottle (mode, target, step), Auto-GCAS and its floor, alternate gear, generators,
-       APU, battery. (VOICE % went: the RADIO VOL panel's VOX knob shows it.)
+       Fire switches: the ENG page keys (failures_f22): FIRE, DSCH under it; a line under the table says the next step.
+  FCS  the state only (1.0): surfaces L / R, deflection in degrees and status (OK / DEGD / HYD / JAM / LOST,
+       breakage_f22.fcs_status); hydraulics; g limit, AoA, pitch rate, load and peak g.
+  SYS  every mode the pilot switches, level with its key (1.0): DIR (FCS mode), VEC (vector, nozzle, authority), Auto-GCAS
+       and its floor, ALT GR; the autothrottle (mode, target, step) on the right keys.
   STAT (2026-11-22) the systems as a grid of words, white off / green on / amber fault.
   APPR (2026-11-22) the approach: speed, AoA and its FAST / ON SPD / SLOW cue, pitch, path, vertical speed, radar
        altitude, configuration.
@@ -154,7 +153,16 @@ def eng_page(ns):
         idx = p.dyn('linear_interpolation', 'F22MfdEng%dN2Dial' % k, Input='Engine%dN2.Output' % k, Map=mfd_symbols.n2_index_map())
         for strip, crop in DIAL_STRIPS:
             PAGE_SPRITES.setdefault(8, []).append(('EngN2%d%s' % (k, strip), 'N2', (cx - 60, dial_y), idx, crop, sc))
-        p.value('Engine%dN2.Output' % k, cx + int(1.5 * digit * STRIDE), dial_y + 50, 3, 100.0, size=digit)  # (in the strips' hole)
+        # the figure in the strips' hole: two digits right-aligned in a 3-digit field looked centred, three ran half a
+        # digit to the left (the user, 1.0: '101' against the left arc) - from 100 % on the field moves half a digit right
+        n2 = p.dyn('mixlinear', 'F22MfdEng%dN2Pct' % k, Input0=p.source('Engine%dN2.Output' % k), Input1='1.0',
+                   Weight0=100.0, Weight1=0.0)
+        n2t = p.dyn('int_to_text', 'F22MfdEng%dN2Txt' % k, Input=n2)
+        big = p.dyn('logic_greater', 'F22MfdEng%dN2Big' % k, Input0=n2, Input1='99.5')
+        for key, pick, shift in (('Lo', ' %s BlankLabel.Output ' % n2t, 0.0), ('Hi', ' BlankLabel.Output %s ' % n2t, 0.5)):
+            src = p.dyn('multiplexer_text', 'F22MfdEng%dN2%s' % (k, key), InputSelect=big, Inputs=pick)
+            x_end = cx + (1.5 + shift) * digit * STRIDE
+            p.text(src, int(x_end - 3 * digit * STRIDE), dial_y + 50, 3, size=digit)
     p.label('N2', 118, dial_y + 50, size=22)
     p.label('L', xl - _w(1), Y0, WHITE)
     p.label('R', xr - _w(1), Y0, WHITE)
@@ -196,6 +204,25 @@ def eng_page(ns):
     for r, (text, src, k_, dec) in enumerate(rows_):
         p.label(text, 560, y - DY * r)
         p.value(src, xr, y - DY * r, 5, k_, 0.0, dec)
+    # the fire keys' next step, one line per engine (1.0, the user 2026-12-10; failures_f22: FIRE cuts the fuel and
+    # brings DSCH up, FIRE again gives it back): 1 burning, fuel on; 2 fuel off, bottle there; 3 fuel off, bottle gone;
+    # 4 fuel off, no fire (undo / restart)
+    for k, side in ((1, 'L'), (2, 'R')):
+        d = lambda type_, name, **f: p.dyn(type_, 'F22MfdEngHint%d%s' % (k, name), **f)
+        warn, handle = 'F22FireWarn%d.Output' % k, 'F22FireHandle%d.Output' % k
+        h_in = d('logic_invert', 'In', Input=handle)
+        calm = d('logic_invert', 'Calm', Input=warn)
+        empty = d('logic_invert', 'Empty', Input='F22ExtBottle.Output')
+        terms = [d('product', 'S1', Inputs=' %s %s ' % (warn, h_in)),
+                 d('product', 'S2', Inputs=' %s %s F22ExtBottle.Output 2.0 ' % (warn, handle)),
+                 d('product', 'S3', Inputs=' %s %s %s 3.0 ' % (warn, handle, empty)),
+                 d('product', 'S4', Inputs=' %s %s 4.0 ' % (calm, handle))]
+        sel = d('sum', 'Sel', Inputs=' %s ' % ' '.join(terms))
+        texts = ('%s FIRE: PRESS %s FIRE' % (side, side), '%s FUEL OFF: DSCH TO PUT OUT' % side,
+                 '%s FIRE: NO BOTTLE LEFT' % side, '%s FUEL OFF: %s FIRE TO UNDO' % (side, side))
+        src = d('multiplexer_text', 'Text', InputSelect=sel,
+                Inputs=' BlankLabel.Output %s ' % ' '.join(lbl(t) for t in texts))
+        p.text(src, X_LABEL, y - DY * (3 + (k - 1) * 0.9), max(len(t) for t in texts), right=False, color=ns['AMBER'])
     p.install({'F22EnginesPage', 'EnginesPage'})
 
 
@@ -236,59 +263,58 @@ def fcs_page(ns):
             src = p.dyn('multiplexer_text', 'F22MfdFcsHyd%s%d' % (colour, k), InputSelect='F22HydOut%d.Output' % k,
                         Inputs=' %s ' % ' '.join(choice))
             p.text(src, xs, y, 4, right=False, color=rgba)
-    # modes and flight state: two columns
+    # (1.0, the user 2026-12-10) FCS is the state only - the modes and their keys went to SYS: limits and flight state
     y = Y0 - DY * 8
-    p.label('MODE', X_LABEL, y, WHITE)
-    p.label('LIMITS', 560, y, WHITE)
-    left = [('FCS', ('text', 'F22TvcModeText.Output', 6)), ('VECTOR', ('text', 'F22TvcVectorText.Output', 6)),
-            ('NOZ DEG', ('num', 'NozzleAngle.Output', DEG, 0)), ('AUTH %', ('num', 'VectorSpeedFade.Output', 100.0, 0)),
+    p.label('LIMITS', X_LABEL, y, WHITE)
+    left = [('G-LIM', ('num', 'FlightController.OutputAccelerationLimit', 1 / 9.81, 1)),
+            ('AOA', ('num', 'PitotTube.AngleOfAttack', DEG, 1)),
             ('Q D/S', ('num', 'InertialReferenceSystem.OutputQRate', -DEG, 0))]
-    right = [('G-LIM', ('num', 'FlightController.OutputAccelerationLimit', 1 / 9.81, 1)),
-             ('AOA', ('num', 'PitotTube.AngleOfAttack', DEG, 1)), ('G', ('num', 'Accelerometer.Acceleration', 1 / 9.81, 1)),
+    right = [('G', ('num', 'Accelerometer.Acceleration', 1 / 9.81, 1)),
              ('PEAK G', ('num', 'Accelerometer.MaximumPositiveAcceleration', 1 / 9.81, 1))]
     for col, (x_lab, x_end, rows) in enumerate(((X_LABEL, 480, left), (560, 880, right))):
         for r, (text, what) in enumerate(rows):
             yy = y - DY * (r + 1)
             p.label(text, x_lab, yy)
-            if what[0] == 'text':
-                p.text(what[1], x_end - _w(what[2]), yy, what[2])
-            else:
-                p.value(what[1], x_end, yy, 5, what[2], 0.0, what[3])
+            p.value(what[1], x_end, yy, 5, what[2], 0.0, what[3])
     p.install({'F22FcsPage', 'FlightControlsPage'})
 
 
 def sys_page(ns):
+    """SYSTEMS (1.0, the user 2026-12-10: SYS looked empty, FCS crowded): every mode the pilot switches, each level with
+    its key - left column DIR (FCS mode), VEC (vector, nozzle angle, authority), GCAS (status, floor), ALT GR; right
+    column the A/T (on / off, target up / down, step). GCAS on key 3, ALT GR on key 5 (apart: side by side their vertical
+    labels ran together). Key heights (calibrated 2026-11-07 on a screenshot): page y 786 /
+    625 / 465 / 307 / ~150 from the top key down, the same on both sides."""
     p = Page(ns, 'Sys')
-    lbl = ns['ufc_label']
     p.title('SYSTEMS')
-    xv = 700                               # right end of the values (the A/T legends stand by the right keys)
-    rows = [('AUTOTHROTTLE', None), ('MODE', ('F22TvcAtText.Output', 6)), ('TARGET', ('F22AtTargetText.Output', 6)),
-            ('STEP', ('F22AtStepText.Output', 3)), (None, None),
-            ('AUTO GCAS', None), ('STATUS', ('F22TvcGcasText.Output', 3)), ('FLOOR FT', 'floor'), (None, None),
-            ('POWER', None), ('GEN L', ('gen1', 3)), ('GEN R', ('gen2', 3)), ('APU', ('F22ApuText.Output', 4)),
-            ('BATTERY', ('batt', 6)), ('ALT GEAR', ('altgr', 6))]
-    gens = {'gen%d' % k: p.dyn('binary_to_text', 'F22MfdSysGen%d' % k, Input='Engine%dGeneratorContactor.Output' % k,
-                               Text0='OFF', Text1='ON') for k in (1, 2)}
-    gens['batt'] = p.dyn('binary_to_text', 'F22MfdSysBatt', Input='F22OnBattery.Output', Text0='STBY', Text1='IN USE')
-    gens['altgr'] = p.dyn('binary_to_text', 'F22MfdSysAltGr', Input='F22AltGear.Output', Text0='NORM', Text1='PULLED')
-    for r, (text, what) in enumerate(rows):
-        y = Y0 - DY * r
-        if text is None:
-            continue
-        if what is None:
-            p.label(text, X_LABEL, y, WHITE)
-            continue
-        p.label(text, X_LABEL + _w(1), y)
-        if what == 'floor':
-            p.value('F22AltFloor.Output', xv, y, 5, 3.28084)
-        else:
-            src, n = what
-            p.text(gens.get(src, src), xv - _w(n), y, n)
-    # the A/T keys' legends, across, level with keys 1 and 3 of the right column (calibrated 2026-11-07 on a
-    # screenshot: keys at page y 786 / 625 / 465 / 307; keys 2 and 4 carry the menu's arrows)
+    KY = (786, 625, 465, 307, 150)
+    xl_end, xr_lab, xr_end = 500, 530, 860
+    altgr = p.dyn('binary_to_text', 'F22MfdSysAltGr', Input='F22AltGear.Output', Text0='NORM', Text1='PULLED')
+    left = [(840, 'FLIGHT CTRL', None), (KY[0], 'FCS', ('text', 'F22TvcModeText.Output', 6)),
+            (KY[1], 'VECTOR', ('text', 'F22TvcVectorText.Output', 6)),
+            (KY[1] - DY, 'NOZ DEG', ('num', 'NozzleAngle.Output', DEG, 0)),
+            (KY[1] - 2 * DY, 'AUTH %', ('num', 'VectorSpeedFade.Output', 100.0, 0)),
+            # (GCAS on key 3 - on key 4 its vertical label ran into ALT GR's, in game 2026-12-10)
+            (KY[2], 'AUTO GCAS', ('text', 'F22TvcGcasText.Output', 3)),
+            (KY[2] - DY, 'FLOOR FT', ('num', 'F22AltFloor.Output', 3.28084, 0)),
+            (KY[4], 'ALT GEAR', ('text', altgr, 6))]
+    right = [(840, 'AUTOTHROTTLE', None), (KY[0], 'MODE', ('text', 'F22TvcAtText.Output', 6)),
+             (KY[0] - DY, 'TARGET', ('text', 'F22AtTargetText.Output', 6)),
+             (KY[0] - 2 * DY, 'STEP', ('text', 'F22AtStepText.Output', 3))]
+    for x_lab, x_end, rows in ((X_LABEL, xl_end, left), (xr_lab, xr_end, right)):
+        for y, text, what in rows:
+            if what is None:
+                p.label(text, x_lab, y, WHITE)
+            elif what[0] == 'text':
+                p.label(text, x_lab, y)
+                p.text(what[1], x_end - _w(what[2]), y, what[2])
+            else:
+                p.label(text, x_lab, y)
+                p.value(what[1], x_end, y, 5, what[2], 0.0, what[3])
+    # the A/T keys' legends, across, level with keys 1 and 3 of the right column (keys 2 and 4 carry the menu's arrows)
     at_key = p.dyn('binary_to_text', 'F22MfdSysAtKey', Input='F22AtActive.Output', Text0='A/T', Text1='*A/T')
-    p.text(at_key, 894, 786, 4)
-    p.text('F22AtStepText.Output', 918, 465, 3)
+    p.text(at_key, 894, KY[0], 4)
+    p.text('F22AtStepText.Output', 918, KY[2], 3)
     p.install({'F22TvcPage', 'BuiltInTestPage'})
 
 

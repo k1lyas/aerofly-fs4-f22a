@@ -29,10 +29,27 @@ GAME = os.path.join(STEAM, 'common', 'Aerofly FS 4 Flight Simulator')
 DONOR = os.path.join(GAME, 'aircraft', 'f18')
 GENERATOR = ['make_f22.py', 'make_f22_meta.py', 'ac_f22.py', 'breakage_f22.py', 'burner_f22.py', 'failures_f22.py',
              'stores_f22.py', 'tvc_f22.py', 'cockpit_controls.py', 'cockpit_fit.py', 'mfd_f22.py', 'mfd_symbols.py', 'engine_sound_f22.py',
-             'weapons_f22.py', 'liveries_f22.py', 'loads_f22.py', 'ground_f22.py']
+             'weapons_f22.py', 'liveries_f22.py', 'loads_f22.py', 'ground_f22.py', 'airdata_f22.py',
+             # (1.0: the list had fallen behind the imports - checked against them below, generator_closure)
+             'stations_f22.py', 'shake_f22.py', 'gload_mix_f22.py', 'nozzle_fire_f22.py', 'refuel_f22.py']
 DATA = {'parts.json': os.path.join(BUILD, 'parts.json'), 'geometry.json': os.path.join(A, 'work', 'geometry.json'),
         'anim.json': os.path.join(A, 'work', 'anim.json'), 'anim_pivots.json': os.path.join(A, 'work', 'anim_pivots.json')}
-DOCS = ['README.md', 'GUIDE.md', 'CREDITS.md', 'CHANGELOG.md', 'COCKPIT_CONTROLS.md']     # (the last: written by cockpit_controls.py)
+DOCS = ['README.md', 'GUIDE.md', 'CREDITS.md', 'CHANGELOG.md', 'COCKPIT_CONTROLS.md', 'LIVERIES.md', 'CONTRIBUTING.md']     # (COCKPIT_CONTROLS.md: written by cockpit_controls.py)
+
+
+def generator_closure():
+    """The aircraft folder's modules the generator imports (from make_f22 / make_f22_meta, dev-only blocks left out,
+    as strip_dev leaves them out of the package)."""
+    local = {f[:-3] for f in os.listdir(A) if f.endswith('.py')}
+    seen, todo = set(), ['make_f22', 'make_f22_meta']
+    while todo:
+        m = todo.pop()
+        if m in seen:
+            continue
+        seen.add(m)
+        src = re.sub(r'# >>> dev-only.*?# <<< dev-only', '', open(os.path.join(A, m + '.py'), encoding='utf-8').read(), flags=re.S)
+        todo += [x for x in re.findall(r'^\s*(?:import|from)\s+([A-Za-z_]\w*)', src, re.M) if x in local]
+    return sorted(m + '.py' for m in seen)
 # never in a release: text configs (built on the user's machine). The voices are in: Kokoro-82M, Apache 2.0
 # (make_voices_kokoro.py)
 EXCLUDE = re.compile(r'\.(tmc|tmd)$')
@@ -60,10 +77,13 @@ The part we wrote, as the GPL asks for with every copy: the scripts that turn th
   `build/config.tmc` naming your output folder (see the IPACS aircraft SDK).
 - `aircraft/f22/make_f22.py` and the modules it imports - the configuration generator (the copy the installer runs is
   in `../generator/`).
-- `aircraft/f22/make_cockpit_sounds.py`, `make_damage_sounds.py`, `make_launch_sound.py`, `make_voices_kokoro.py`, `mfd_pages.py` - cockpit
-  sounds, damage sounds (from CC0 Freesound recordings, not included), voice warnings, the still pictures of the screens.
+- `aircraft/f22/make_cockpit_sounds.py`, `make_damage_sounds.py`, `make_gload_sounds.py`, `make_launch_sound.py`,
+  `make_voices_kokoro.py`, `mfd_pages.py` - cockpit sounds, damage and g-load sounds (from CC0 Freesound recordings, not
+  included), voice warnings, the still pictures of the screens.
 - `aircraft/f22/liveries_f22.py` - the community liveries: their colour maps from the authors' DCS skins (not included;
   see CREDITS.md for where to get them).
+- `aircraft/f22/livery_template_f22.py` - the livery template in `../livery_kit/template/` (areas named from the
+  model's geometry, run in Blender and then plain Python).
 - `aircraft/f22/make_release.py`, `tools/clean_check.py` - release packaging and the check that no IPACS file is in a
   package. The installer and the documents it packs are the files at the top of this package.
 
@@ -78,8 +98,8 @@ def source_files():
     t, a = 'tools', 'aircraft/f22'
     sh = ''.join(open(os.path.join(REPO, f), encoding='utf-8').read() for f in (a + '/build.sh', t + '/build_lib.sh'))
     start = [t + '/' + m for m in re.findall(r'\$T/([\w/]+\.(?:py|sh))', sh)] + [t + '/build_lib.sh', t + '/clean_check.py'] + \
-            [a + '/' + f for f in ('build.sh', 'make_f22.py', 'make_f22_meta.py', 'ac_f22.py', 'mfd_pages.py', 'mfd_silhouette.py',
-                                   'make_cockpit_sounds.py', 'make_damage_sounds.py', 'make_launch_sound.py', 'make_voices_kokoro.py', 'liveries_f22.py', 'make_release.py', 'VERSION',
+            [a + '/' + f for f in ('build.sh', 'make_f22.py', 'make_f22_meta.py', 'ac_f22.py', 'mfd_pages.py',
+                                   'make_cockpit_sounds.py', 'make_damage_sounds.py', 'make_gload_sounds.py', 'make_launch_sound.py', 'make_voices_kokoro.py', 'liveries_f22.py', 'livery_template_f22.py', 'make_release.py', 'VERSION',
                                    'release/release.json')]
     mods = {}
     for d in (t, t + '/diag', a):
@@ -94,7 +114,8 @@ def source_files():
             stop('source file %s named by the build is missing' % rel)
         keep.add(rel)
         if rel.endswith('.py'):
-            text = open(os.path.join(REPO, rel), encoding='utf-8').read()
+            # (1.0: the dev-only blocks out first, as strip_dev ships them - make_f22 imports probe_f22 only there)
+            text = re.sub(r'# >>> dev-only.*?# <<< dev-only', '', open(os.path.join(REPO, rel), encoding='utf-8').read(), flags=re.S)
             names = set(re.findall(r'^\s*(?:import|from)\s+(\w+)', text, re.M))
             for line in re.findall(r'^\s*import\s+([\w, ]+)', text, re.M):
                 names |= set(re.split(r'[,\s]+', line))
@@ -107,7 +128,7 @@ DEV_BEGIN, DEV_END = re.compile(r'^\s*# >>> dev-only'), re.compile(r'^\s*# <<< d
 # names that belong to the development switches only: none may be left in a shipped script once the dev-only blocks
 # are out (make_release.py itself names them for this check)
 DEV_NAMES = re.compile(r'F22_TEST|F22_HUD_LAYERS|TEST_REC|TEST_STOP|TEST_SHOW|DIAG_POWER|msl_test_page|_stores_test|'
-                       r'PULSE_TEST|dev-only|MSL TEST|msl_video|mslrec|mslstop')
+                       r'PULSE_TEST|dev-only|MSL TEST|msl_video|mslrec|mslstop|probe_f22|F22_MACOS_VOICES|Samantha|zz_test_mass')
 
 
 def strip_dev(path):
@@ -187,6 +208,9 @@ def main():
              (not os.path.exists(ttx(d, f)) or os.path.getmtime(ttx(d, f)) < os.path.getmtime(os.path.join(BUILD, d, f)))]
     if stale:
         stop('repaint textures not converted: %s - touch them, then ./build.sh convert' % ', '.join(stale))
+    missing = sorted(set(generator_closure()) - set(GENERATOR))
+    if missing:
+        stop('the generator imports %s - add to GENERATOR in make_release.py' % ', '.join(missing))
     diag = [f for f in GENERATOR if re.search(r'\bDIAGNOSTIC\b', open(os.path.join(A, f), encoding='utf-8').read())]
     if diag and not a.allow_diagnostic:
         stop('diagnostic state in %s (a line says DIAGNOSTIC) - finish or revert it, or --allow-diagnostic' % ', '.join(diag))
@@ -235,8 +259,16 @@ def main():
     shutil.copy2(os.path.join(TOOLS, 'tmd.py'), gen)
     for f, src in DATA.items():
         shutil.copy2(src, os.path.join(gen, 'data', f))
-    for f in ['install.py', 'install.bat', 'install.command']:
+    for f in ['install.py', 'install.bat', 'install.command', 'make_livery.bat', 'make_livery.command']:
         shutil.copy2(os.path.join(REL, f), root)
+    strip_dev(os.path.join(root, 'install.py'))      # (1.0) the top-level scripts get the same check as generator/
+    # (1.0) the livery kit: template, the converter's folder parts, make_livery.py (LIVERIES.md) - not its work folder
+    for need in ('template/f22_livery_base.png', 'template/f22_livery_guide.png', 'kit/preview_f22.tif', 'kit/option.tmc'):
+        if not os.path.isfile(os.path.join(REL, 'livery_kit', need)):
+            stop('release/livery_kit/%s is missing - run livery_template_f22.py (LIVERIES.md)' % need)
+    shutil.copytree(os.path.join(REL, 'livery_kit'), os.path.join(root, 'livery_kit'),
+                    ignore=shutil.ignore_patterns('work', '__pycache__', '*.pyc'))
+    strip_dev(os.path.join(root, 'livery_kit', 'make_livery.py'))
     emb = os.path.join(A, 'work', 'vendor', EMBED_PY[0])
     if not os.path.isfile(emb) or sha(emb) != EMBED_PY[1]:
         stop('the Windows embeddable Python is missing or not the published file: download %s into %s (SHA-256 %s)'
@@ -362,7 +394,7 @@ def main():
                 arc = os.path.relpath(full, dist).replace(os.sep, '/')
                 zi = zipfile.ZipInfo(arc, time.localtime(os.path.getmtime(full))[:6])
                 zi.compress_type = zipfile.ZIP_DEFLATED
-                zi.external_attr = (0o755 if f in ('install.command', 'install.py') else 0o644) << 16
+                zi.external_attr = (0o755 if f in ('install.command', 'install.py', 'make_livery.command') else 0o644) << 16
                 with open(full, 'rb') as fh:
                     z.writestr(zi, fh.read(), compresslevel=6)
     digest = sha(zpath)

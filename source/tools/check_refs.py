@@ -37,6 +37,13 @@ for o in lists['DynamicObjects'].children:
             for obj, prop in REF.findall(c.value):    # (Message fields hold message paths, not object references)
                 if dyn_types.get(obj) in ('output', 'output_free'):
                     bad_out.append('%s.%s -> %s.%s' % (o.name, c.name, obj, prop))
+# two objects of one name in a list: the game links one of them - the other's readers or events break ("property
+# 'X.Trigger' not found" -> STOP sign; F-22 2026-12-07, a checklist column named as the lists' select event)
+from collections import Counter as _C
+for ln, lst in lists.items():
+    for n_, k_ in sorted(_C(o.name for o in lst.children).items()):
+        if k_ > 1:
+            print('DUPLICATE NAME %s in %s (%d objects)' % (n_, ln, k_))
 for b in bad_out:
     print('DYNAMICS READS OUTPUT', b)
 # a constant in an Inputs list written as 6.6e-05 is read as object '6' (property '6.6e-05' not found -> STOP sign,

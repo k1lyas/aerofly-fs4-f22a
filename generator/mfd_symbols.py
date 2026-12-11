@@ -1,6 +1,6 @@
-"""Picture symbols of our MFD pages (avionics block G, 2026-11-22, after the AOA X-Plane F-22's stores page and round
-engine gauges): the F-22 seen from above with its three weapon bays, their missiles and the ferry tanks (BAY page),
-and a round N2 gauge (ENG page).
+"""Picture symbols of our MFD pages (avionics block G, 2026-11-22): the SMS page's front view of the stations and
+bays (1.0, stage 4 - it replaced the BAY page's planform after the AOA X-Plane F-22's stores page) and a round N2
+gauge (ENG page).
 
 The game draws a picture on a display with texture_animation_rectangle: a rectangle of a texture, picked from a list
 of source positions by a value (the SDK sample: display_source_light, an RGB sheet - the sprites are opaque and carry
@@ -8,9 +8,8 @@ their own background; source positions from the bottom left). Ours lie in the fr
 colour map (the lower MFD, the UFDs and the ICP take only part of its 2048 x 2048), painted on the screens' own
 background (BG, a constant), so that an opaque sprite does not show as a box.
 
-Every variable element (a bay with its doors and load, a tank) is a sprite of its own; its variants are cut from the
-whole picture drawn with that element in that state, so an element may cross the outline. Elements must not overlap
-each other.
+Every variable element is a sprite of its own; its variants are cut from the picture drawn with that element in that
+state. Elements must not overlap each other.
 
 The layout is plain Python (make_f22 and the player's installer read it, without numpy); the drawing needs numpy - the
 exporter in Blender (ac_f22.DISPLAY_SYMBOLS) and the offline preview."""
@@ -95,152 +94,221 @@ class Canvas:
         return self.img.reshape(self.h, SS, self.w, SS, 3).mean(axis=(1, 3))
 
 
-# ------------------------------------------------------------------------------------------------ the aircraft
-# From above, nose up: the outline, canopy and fins come from our own model (mfd_silhouette.py renders its masks; the
-# first outline drawn by eye did not look like the F-22 - 2026-11-22); bays, missiles and tanks are placed from
-# the model's own store positions. FRAME: the picture's extent in model metres (x forward, y left), 25 px a metre.
-SIL_W, SIL_H = 400, 480
-FRAME = (-7.75, 11.45, -8.0, 8.0)
-PX_M = SIL_H / (FRAME[1] - FRAME[0])
-MASKS = {}                               # 'airframe' / 'canopy' / 'fins': bool arrays (SIL_H x SIL_W) x SS, rows from the bottom
+# ------------------------------------------------------------------------------------------------ SMS front view
+# (1.0, stage 4: the mock-up of 2026-12-08) the aircraft from behind, as the pilot sees it - left wing on the left:
+# the wing line, under each top key its station (pylon, LAU-128 rails, tank 'FT', two AIM-120C), below the fuselage
+# with the side bays (AIM-9X, door) and the main bay (six AIM-120C, doors). Missiles: green = the selected kind, dim =
+# the other kind, grey = held over a tank (inhibited); amber brackets = the JETT page's marks (short TANK, full PYL).
+# In page units (0 .. 1024, y up); the pictures at half that (FV page units an atlas pixel: the DDI windows are 390 px
+# for 1024 units, so the atlas is still finer than the screen). Every element is a sprite of its own, cut from the
+# picture drawn with it in that state; the station elements are one set for all four stations. Elements must not
+# overlap each other, and all of them lie between the side keys' label rows (y ~894 / 704 / 512 / 324 / 134, labels
+# up to x ~110 from each edge; the top keys' at x ~130 320 512 700 890 - measured on the Hornet's page captures)
+FV = 2
+GREY = (0.36, 0.38, 0.36)
+AMBER = (0.91, 0.76, 0.30)
+LW = 3.0                                 # line width, page units
+WING_Y = 866
+ST_X = {'LO': 130, 'LI': 320, 'RI': 700, 'RO': 890}
+WING_SPANS = ((44, 452), (572, 980))     # the wing line: FvWing pieces side by side (spans of whole pieces)
+PYL_TOP, RAIL_Y, RAIL_HW = 862, 844, 50
+MSL_DX, MSL_Y, MSL_R = 34, 812, 12
+TANK_Y, TANK_R = 754, 29
+# the fuselage: the sides from the wing roots' height down to the main bay's floor (left side, mirrored about 512)
+BODY_TOP, BODY_BOT = (160, 700), (282, 540)
+BAY_DOOR_X, BAY_DOOR_LEN = 292, 40       # the main bay's doors hang from its edges when open
+B120_Y, B120_X = 582, (332, 404, 476, 548, 620, 692)
+B9_AT = (250, 650)
+SIDE_DOOR_Y = (560, 610)                 # the side bay's door on the fuselage side, below its AIM-9X
+# element rectangles (x, y, w, h), page units: the stations' about the station's x (and a missile's about its centre)
+EL = {'FvWing': (0, 862, 136, 8), 'FvTop': (-54, 836, 108, 26), 'FvStem': (-8, 786, 16, 50), 'FvTank': (-36, 722, 72, 64), 'FvMsl': (-20, -20, 40, 40),
+      'FvMarkL': (-64, 722, 10, 140), 'FvMarkR': (54, 722, 10, 140),
+      'FvBayC': (278, 494, 468, 52), 'FvSideL': (150, 538, 128, 168), 'FvSideR': (746, 538, 128, 168),
+      # the selected kind's box round its key label, 120 (right column, key 1) and 9X (key 2): the game's own menu box
+      # sat ~2 px right of the vertical figures and cut into them (the user, 1.0, 2026-12-10); ours is centred on them
+      # (in game, 2026-12-10, second look: the figures span x ~960 .. 976 - the first box's 6-unit left strip covered
+      # their left edges; '120' rows ~731 .. 838, '9X' ~589 .. 645, keys 1 / 2 of the right column). Drawn as four
+      # thin strips (sel_strips), last on the page: the label inside stays the menu's. Third look (same day): the lines
+      # 24 units apart are 19 px on screen, the figures 15.5 px, sitting 1.25 px left of the box's middle and the 9X
+      # 4 px high - moved, not resized (the place is the config's, the size the atlas's)
+      # (its left 1.6 units lie over FvMarkR's empty margin - the mark's line is at x <= 950 - and the box is drawn last)
+      'SelBox120': (952.4, 730, 28, 116), 'SelBox9x': (952.4, 585, 28, 72)}
+N_VAR = {'FvWing': 1, 'FvTop': 3, 'FvStem': 2, 'FvTank': 2, 'FvMsl': 4, 'FvMarkL': 3, 'FvMarkR': 3, 'FvBayC': 3, 'FvSideL': 9,
+         'FvSideR': 9, 'SelBox120': 2, 'SelBox9x': 2}
+SEL_T = 2                                # a box strip's thickness, atlas pixels (4 page units: the line 2 in)
 
 
-def set_masks(**masks):
-    """The model's top-view masks (mfd_silhouette.py's PNGs, read by the caller: Blender or PIL), rows from the bottom."""
-    MASKS.update(masks)
+def sel_strips(name):
+    """The four strips of a selection box: [(key, (x, y, w, h) crop in sprite pixels)]."""
+    w, h = int(EL[name][2] // FV), int(EL[name][3] // FV)
+    t = SEL_T
+    return [('B', (0, 0, w, t)), ('T', (0, h - t, w, t)), ('L', (0, t, t, h - 2 * t)), ('R', (w - t, t, t, h - 2 * t))]
+MSL_COL = (None, GREEN, DIM, GREY)
 
 
-def _px(x, y):
-    """Model metres (x forward, y left) -> sprite pixels (from the bottom left)."""
-    return (SIL_W / 2.0 - y * PX_M, (x - FRAME[0]) * PX_M)
+def _fx(x):
+    """The fuselage's right half mirrored from its left: x about 512."""
+    return 1024 - x
 
 
-# measured on the exported model (2026-11-22): AIM-120C x 0.70 .. 4.35 (the middle pair 0.92 .. 4.58), y +-0.24 /
-# 0.49 / 0.79; AIM-9X x 1.04 .. 4.06, y +-1.41; the ferry tanks x -1.70 .. 5.00 on the pylon line y +-3.17, 0.85 wide
-BAY_RECT = {'Center': (0.50, -0.98, 4.80, 0.98), 'Left': (0.85, 1.16, 4.25, 1.66), 'Right': (0.85, -1.66, 4.25, -1.16)}
-AIM120 = [(y, 0.92 if abs(y) == 0.49 else 0.70) for y in (0.79, 0.49, 0.24, -0.24, -0.49, -0.79)]
-TANK_X, TANK_Y, TANK_W = (-1.70, 5.00), 3.17, 0.85
+def _side_x(y):
+    """The left fuselage side's x at height y."""
+    (x0, y0), (x1, y1) = BODY_TOP, BODY_BOT
+    return x0 + (y0 - y) / (y0 - y1) * (x1 - x0)
 
 
-def _erode(m, r):
-    import numpy as np
-    out = m.copy()
-    for _ in range(r):
-        sh = out.copy()
-        sh[1:] &= out[:-1]
-        sh[:-1] &= out[1:]
-        sh[:, 1:] &= out[:, :-1]
-        sh[:, :-1] &= out[:, 1:]
-        out = sh
-    return out
+def _text(cv, text, c, h, colour):
+    """Stroke text (ground_f22's glyphs) centred on c, cap height h."""
+    from ground_f22 import _glyph_strokes
+    segs, w = _glyph_strokes(text)
+    k = h / 6.0
+    for a, b in segs:
+        cv.line([(c[0] + (a[0] - w / 2) * k, c[1] + (a[1] - 3) * k), (c[0] + (b[0] - w / 2) * k, c[1] + (b[1] - 3) * k)],
+                1.1 * k, colour)
 
 
-def _edge(m, width_px):
-    return m & ~_erode(m, max(1, int(round(width_px * SS))))
+class _Page:
+    """A canvas over a page rectangle (page units in, FV page units a pixel)."""
+
+    def __init__(self, x, y, w, h):
+        self.cv, self.x, self.y = Canvas(int(w // FV), int(h // FV)), x, y
+
+    def p(self, pt):
+        return ((pt[0] - self.x) / FV, (pt[1] - self.y) / FV)
+
+    def line(self, pts, colour, width=LW, closed=False, dash=None):
+        self.cv.line([self.p(q) for q in pts], width / FV, colour, closed=closed,
+                     dash=tuple(d / FV for d in dash) if dash else None)
+
+    def ring(self, c, r, colour, width=LW):
+        self.cv.capsule(self.p(c), self.p(c), 2 * r / FV, colour, filled=False, edge=width / FV)
+
+    def text(self, s, c, h, colour):
+        _text(self.cv, s, self.p(c), h / FV, colour)
 
 
-def draw_base(cv):
-    if 'airframe' not in MASKS:
-        raise RuntimeError('mfd_symbols: the model masks are not loaded (mfd_silhouette.py)')
-    cv.paint(_edge(MASKS['airframe'], 2.5), GREEN)
-    if 'fins' in MASKS:
-        cv.paint(_edge(MASKS['fins'], 1.5), GREEN)
-    if 'canopy' in MASKS:
-        cv.paint(_edge(MASKS['canopy'], 1.5), GREEN)
-
-
-def _box(rect):
-    x0, y0, x1, y1 = rect
-    a, b = _px(x0, y0), _px(x1, y1)
-    lo, hi = (min(a[0], b[0]), min(a[1], b[1])), (max(a[0], b[0]), max(a[1], b[1]))
-    return lo, hi
-
-
-def draw_bay(cv, bay, state):
-    """The bay's doors: shut solid, moving dashed, open thick with the doors swung out (0.9.2: no inner frame in the
-    main bay any more - the missiles are sprites of their own and must not cut it)."""
-    (ax, ay), (bx, by) = _box(BAY_RECT[bay])
-    box = [(ax, ay), (bx, ay), (bx, by), (ax, by)]
-    if state == 1:
-        cv.line(box, 2.0, GREEN, closed=True, dash=(6, 5))
-    else:
-        cv.line(box, 3.5 if state == 2 else 2.0, GREEN, closed=True)
-    if state == 2 and bay == 'Center':   # the two doors open: short marks off both ends (the side bays sit beside it)
-        for x_ in (ax + 5, bx - 5):
-            cv.line([(x_, by + 2), (x_, by + DOOR_PX)], 2.5, GREEN)
-            cv.line([(x_, ay - 2), (x_, ay - DOOR_PX)], 2.5, GREEN)
-    elif state == 2:                     # the side bay's door, folded out
-        out = 0.55 * PX_M
-        for x_ in ((ax,) if bay == 'Left' else (bx,)):
-            s = -1 if x_ == ax else 1
-            cv.line([(x_, ay + 6), (x_ + s * out, ay + 6 + out * 0.5)], 2.5, GREEN)
-            cv.line([(x_, by - 6), (x_ + s * out, by - 6 - out * 0.5)], 2.5, GREEN)
-
-
-DOOR_PX = 11                             # the main bay's open door marks, px off its ends
-MSL_HALF = 2.5                           # a missile sprite's half width, px (the capsule is 4 px wide)
-
-
-def missile_icons():
-    """{k: (a, b)} the capsule of each missile in release order (weapons_f22.missiles), in sprite pixels: the AIM-120C
-    where the model carries them, the AIM-9X stowed in its side bay."""
-    import weapons_f22
-    out = {}
-    for m in weapons_f22.missiles():
-        if m['kind'] == '120':
-            x0, y = m['tail'][0], m['centre'][1]
-            out[m['k']] = (_px(x0 + 0.1, y), _px(x0 + 3.55, y))
-        else:
-            y = 1.41 if m['side'] == 'L' else -1.41
-            out[m['k']] = (_px(1.10, y), _px(4.00, y))
-    return out
-
-
-def draw_missile(cv, k, on):
-    if on:
-        a, b = missile_icons()[k]
-        cv.capsule(a, b, 4.0, GREEN)
-
-
-def draw_tank(cv, side, on):
-    if not on:
+def _missile(pg, c, state):
+    """A missile seen from behind: the body's ring and its four fins (the mock-up's symbol)."""
+    col = MSL_COL[state]
+    if not col:
         return
-    y = TANK_Y if side == 'Left' else -TANK_Y
-    cv.capsule(_px(TANK_X[0] + TANK_W / 2, y), _px(TANK_X[1] - TANK_W / 2, y), TANK_W * PX_M, GREEN, filled=False, edge=2.0)
+    pg.ring(c, MSL_R, col, 2.5)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            pg.line([(c[0] + sx * MSL_R * 0.74, c[1] + sy * MSL_R * 0.74), (c[0] + sx * MSL_R * 1.42, c[1] + sy * MSL_R * 1.42)],
+                    col, 2.2)
 
 
-def _bbox(bay=None, side=None, missile=None):
-    """An element's rectangle in the silhouette's pixels: its drawing in every variant, with a margin."""
-    if missile:
-        (ax, ay), (bx, by) = missile_icons()[missile]
-        x0, x1 = int(math.floor(ax - MSL_HALF)), int(math.ceil(ax + MSL_HALF))
-        y0, y1 = int(math.floor(min(ay, by) - 3)), int(math.ceil(max(ay, by) + 3))
-        return (x0, y0, x1 - x0, y1 - y0)
-    if bay:
-        (ax, ay), (bx, by) = _box(BAY_RECT[bay])
-        out = 0.55 * PX_M + 4
-        # (elements must not overlap: the centre bay and the side bays are 4 px apart - 2 px margins between them)
-        l = ax - {'Center': 2, 'Left': out, 'Right': 2}[bay]
-        r = bx + {'Center': 2, 'Left': 2, 'Right': out}[bay]
-        v = DOOR_PX + 3 if bay == 'Center' else 4
-        return (int(math.floor(l)), int(ay - v), int(math.ceil(r) - math.floor(l)), int(by - ay + 2 * v) + 1)
-    y = TANK_Y if side == 'Left' else -TANK_Y
-    hw = TANK_W * PX_M / 2 + 3
-    (cx, ya), (_, yb) = _px(TANK_X[0], y), _px(TANK_X[1], y)
-    return (int(cx - hw), int(ya - 3), int(2 * hw) + 1, int(yb - ya + 6) + 1)
+def _station(pg, x, s):
+    """One station at x: s = dict(top 0 none / 1 pylon / 2 pylon + rails, stem 0 / 1 (the tank pylon down to its tank),
+    tank 0 / 1, msl (left, right) 0 .. 3, mark 0 / 1 TANK / 2 PYL)."""
+    if s.get('top', 0) == 0:
+        pg.line([(x, PYL_TOP), (x, PYL_TOP - 14)], DIM, 2.0, dash=(3, 3))
+    else:
+        pg.line([(x, PYL_TOP), (x, EL['FvTop'][1])], GREEN, 4.0)       # (on to the stem's element)
+        if s['top'] == 2:
+            pg.line([(x - RAIL_HW, RAIL_Y), (x + RAIL_HW, RAIL_Y)], GREEN, 5.0)
+    if s.get('stem'):
+        pg.line([(x, EL['FvTop'][1] + 1), (x, TANK_Y + TANK_R)], GREEN, 4.0)
+    if s.get('tank'):
+        pg.ring((x, TANK_Y), TANK_R, GREEN, 2.8)
+        pg.text('FT', (x, TANK_Y), 14, GREEN)
+    for side, st in zip((-1, 1), s.get('msl', (0, 0))):
+        _missile(pg, (x + side * MSL_DX, MSL_Y), st)
+    m = s.get('mark', 0)
+    if m:
+        y0, y1 = 724, (TANK_Y + TANK_R + 2 if m == 1 else PYL_TOP - 2)
+        for sx in (-1, 1):
+            xe = x + sx * 59
+            pg.line([(xe + sx * -4, y0), (xe, y0), (xe, y1), (xe + sx * -4, y1)], AMBER, 2.5)
 
 
-def silhouette(states):
-    """The whole picture: states {bay: door state, 'Msl<k>': on, 'TankLeft': on, 'TankRight': on}."""
-    cv = Canvas(SIL_W, SIL_H)
-    draw_base(cv)
-    for bay in BAY_RECT:
-        draw_bay(cv, bay, states.get(bay, 0))
-    for k in missile_icons():
-        draw_missile(cv, k, states.get('Msl%d' % k, 0))
-    for side in ('Left', 'Right'):
-        draw_tank(cv, side, states.get('Tank' + side, 0))
-    return cv.result()
+def _fuselage(pg, s):
+    """s = dict(bay_c / bay_l / bay_r 0 shut / 1 moving / 2 open, b9 (left, right) 0 .. 2, b120 [6] 0 .. 2)."""
+    for mirror in (False, True):
+        f = (lambda q: (_fx(q[0]), q[1])) if mirror else (lambda q: q)
+        door = s.get('bay_r' if mirror else 'bay_l', 0)
+        ya, yb = SIDE_DOOR_Y
+        pg.line([f(BODY_TOP), f((_side_x(yb), yb))], GREEN)
+        pg.line([f((_side_x(ya), ya)), f(BODY_BOT)], GREEN)
+        if door == 0:
+            pg.line([f((_side_x(yb), yb)), f((_side_x(ya), ya))], GREEN)
+        elif door == 1:
+            pg.line([f((_side_x(yb), yb)), f((_side_x(ya), ya))], GREEN, dash=(6, 5))
+        else:                            # swung out from its top hinge
+            pg.line([f((_side_x(yb), yb)), f((_side_x(yb) - 44, yb - 22))], GREEN)
+        _missile(pg, f(B9_AT), s.get('b9', (0, 0))[1 if mirror else 0])
+    c = s.get('bay_c', 0)
+    a, b = BODY_BOT, (_fx(BODY_BOT[0]), BODY_BOT[1])
+    if c == 0:
+        pg.line([a, b], GREEN)
+    elif c == 1:
+        pg.line([a, b], GREEN, dash=(8, 6))
+    else:
+        pg.line([a, (BAY_DOOR_X, a[1])], GREEN)
+        pg.line([(_fx(BAY_DOOR_X), a[1]), b], GREEN)
+        for x in (BAY_DOOR_X, _fx(BAY_DOOR_X)):
+            pg.line([(x, a[1]), (x, a[1] - BAY_DOOR_LEN)], GREEN)
+    for x, st in zip(B120_X, s.get('b120', [0] * 6)):
+        _missile(pg, (x, B120_Y), st)
+
+
+def fv_variant(name, k):
+    """The picture of an element's variant k (rows from the bottom)."""
+    x, y, w, h = EL[name]
+    if name in ('FvBayC', 'FvSideL', 'FvSideR'):
+        pg = _Page(x, y, w, h)
+        if name == 'FvBayC':
+            _fuselage(pg, dict(bay_c=k))
+        else:
+            side = 'l' if name == 'FvSideL' else 'r'
+            _fuselage(pg, {'bay_' + side: k % 3, 'b9': (k // 3, k // 3)})
+        return pg.cv.result()
+    if name == 'FvWing':
+        pg = _Page(x, y, w, h)
+        pg.line([(-10, WING_Y), (w + 10, WING_Y)], GREEN)
+        return pg.cv.result()
+    if name == 'FvMsl':
+        pg = _Page(x, y, w, h)
+        _missile(pg, (0, 0), k)
+        return pg.cv.result()
+    if name in ('SelBox120', 'SelBox9x'):
+        pg = _Page(x, y, w, h)
+        if k:
+            i = SEL_T * FV / 2.0          # the line in the middle of the strips
+            pg.line([(x + i, y + i), (x + w - i, y + i), (x + w - i, y + h - i), (x + i, y + h - i)], GREEN, 2.5, closed=True)
+        return pg.cv.result()
+    pg = _Page(x, y, w, h)                # a station's element about x 0
+    key = {'FvTop': 'top', 'FvStem': 'stem', 'FvTank': 'tank', 'FvMarkL': 'mark', 'FvMarkR': 'mark'}[name]
+    _station(pg, 0, {key: k})
+    return pg.cv.result()
+
+
+def fv_overlaps():
+    """Every pair of placed elements that overlap (page rectangles): [] when the layout is good."""
+    rects = []
+    for st, x in ST_X.items():
+        for n in ('FvTop', 'FvStem', 'FvTank', 'FvMarkL', 'FvMarkR'):
+            ex, ey, w, h = EL[n]
+            rects.append((n + st, x + ex, ey, w, h))
+        for side in (-1, 1):
+            ex, ey, w, h = EL['FvMsl']
+            rects.append(('FvMsl%s%d' % (st, side), x + side * MSL_DX + ex, MSL_Y + ey, w, h))
+    for n in ('FvBayC', 'FvSideL', 'FvSideR', 'SelBox120', 'SelBox9x'):
+        rects.append((n,) + EL[n])
+    for x0, x1 in WING_SPANS:
+        assert (x1 - x0) % EL['FvWing'][2] == 0
+        for x in range(x0, x1, EL['FvWing'][2]):
+            rects.append(('FvWing%d' % x, x, EL['FvWing'][1], EL['FvWing'][2], EL['FvWing'][3]))
+    for i, x in enumerate(B120_X):
+        ex, ey, w, h = EL['FvMsl']
+        rects.append(('FvB120_%d' % i, x + ex, B120_Y + ey, w, h))
+    out = []
+    for i, a in enumerate(rects):
+        for b in rects[i + 1:]:
+            if a[1] < b[1] + b[3] and b[1] < a[1] + a[3] and a[2] < b[2] + b[4] and b[2] < a[2] + a[4]:
+                out.append((a[0], b[0]))
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ N2 gauge
@@ -279,52 +347,34 @@ def n2_index_map():
 # ------------------------------------------------------------------------------------------------ the atlas
 # free corners of display2 (ac_f22 DISPLAYS regions, bottom-left pixels): A x 1612 .. 2048 the whole height
 # (the left UFD ends at 1600); B x 0 .. 850, y 680 .. 1220 (between the ICP scratchpad and the lower MFD)
-SIL_AT = (1620, 1556)
 DIAL_AT = (1616, 8)                      # 3 columns of 140, upwards
 B_AT, B_W, B_TOP = (4, 684), 846, 1216
 
 
 def layout():
-    """{sprite: dict(src=[(x, y) per variant], size=(w, h), at=(x, y) in the silhouette or None)}."""
-    out = {'Silhouette': dict(src=[SIL_AT], size=(SIL_W, SIL_H), at=None)}
-    out['N2'] = dict(src=[(DIAL_AT[0] + DIAL * (k % 3), DIAL_AT[1] + DIAL * (k // 3)) for k in range(len(N2_STEPS))],
-                     size=(DIAL, DIAL), at=None)
-    assert DIAL_AT[1] + DIAL * ((len(N2_STEPS) - 1) // 3 + 1) <= SIL_AT[1]
+    """{sprite: dict(src=[(x, y) per variant], size=(w, h) atlas pixels)}."""
+    out = {'N2': dict(src=[(DIAL_AT[0] + DIAL * (k % 3), DIAL_AT[1] + DIAL * (k // 3)) for k in range(len(N2_STEPS))],
+                      size=(DIAL, DIAL))}
     x, y, row_h = B_AT[0], B_AT[1], 0
-    for name, n, box in [('Bay' + b, 3, _bbox(bay=b)) for b in BAY_RECT] + \
-            [('Msl%d' % k, 2, _bbox(missile=k)) for k in missile_icons()] + \
-            [('Tank' + s, 2, _bbox(side=s)) for s in ('Left', 'Right')]:
+    for name, n in N_VAR.items():
+        w, h = int(EL[name][2] // FV), int(EL[name][3] // FV)
         src = []
         for _ in range(n):
-            if x + box[2] > B_AT[0] + B_W:
+            if x + w > B_AT[0] + B_W:
                 x, y, row_h = B_AT[0], y + row_h + 4, 0
             src.append((x, y))
-            x += box[2] + 4
-            row_h = max(row_h, box[3])
-        out[name] = dict(src=src, size=(box[2], box[3]), at=(box[0], box[1]))
+            x += w + 4
+            row_h = max(row_h, h)
+        out[name] = dict(src=src, size=(w, h))
     assert y + row_h <= B_TOP, 'atlas region B overflow'
     return out
 
 
 def variants(name):
     """The pictures of a sprite's variants (index = the game's value)."""
-    if name == 'Silhouette':
-        base = silhouette({})
-        return [base]
     if name == 'N2':
         return [dial(v) for v in N2_STEPS]
-    lay = layout()[name]
-    x, y = lay['at']
-    w, h = lay['size']
-    pics = []
-    if name.startswith('Bay'):
-        bay = name[3:]
-        for k in range(3):
-            pics.append(silhouette({bay: k})[y:y + h, x:x + w])
-    else:
-        for on in (0, 1):
-            pics.append(silhouette({name: on})[y:y + h, x:x + w])
-    return pics
+    return [fv_variant(name, k) for k in range(N_VAR[name])]
 
 
 def paint(atlas):

@@ -5,8 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time! Please check "Known limits" in the README first - the altitude-hold oscillation at
-        low level and high subsonic speed, for example, is known.
+        Thanks for taking the time! Please check "Known limits" in the README first.
   - type: dropdown
     id: where
     attributes:
@@ -21,7 +20,7 @@ body:
     attributes:
       label: Add-on version
       description: The first line of f22_version.txt in your Aerofly user folder (aircraft/f22), or the version of the zip.
-      placeholder: "0.9.0"
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: dropdown
@@ -50,7 +49,7 @@ body:
     id: log
     attributes:
       label: Installer output or f22_install.log
-      description: For installer problems - drag f22_install.log (in your Aerofly user folder) here, or paste the last lines of the installer window.
+      description: For installer problems - drag f22_install.log (in your Aerofly user folder) here, or paste the last lines of the installer window. The log shows your folders, which may contain your user name - replace it if you like.
   - type: textarea
     id: shots
     attributes:

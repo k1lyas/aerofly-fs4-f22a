@@ -2357,6 +2357,13 @@
     ]
    ]
   },
+  "P_Consoles": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1000
+   ]
+  },
   "L_GearRight": {
    "nodes": "",
    "args": [],
@@ -5004,7 +5011,7 @@
    ],
    "bbox": [
     [
-     1.0378,
+     1.0259,
      1.2372,
      -0.3771
     ],
@@ -5032,9 +5039,9 @@
    ],
    "bbox": [
     [
-     1.0379,
+     1.026,
      -1.5771,
-     -0.3761
+     -0.376
     ],
     [
      4.058,
@@ -5050,28 +5057,616 @@
     -1
    ]
   },
-  "Stores_TankL": {
+  "Stores_STPylonKLO": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Stores_TankKL": {
+  "Stores_STPylonLO": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Stores_TankR": {
+  "Stores_STBracesKLO": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Stores_TankKR": {
+  "Stores_STBracesLO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STankKLO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STankLO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SRailsKLO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SRailsLO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_LOS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_LOS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_LOS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_LOS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_LOS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_LOS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SMPylonKLO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SMPylonLO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_LOU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_LOU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_LOU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_LOU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_LOU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_LOU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STPylonKLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STPylonLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STBracesKLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STBracesLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STankKLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STankLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SRailsKLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SRailsLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_LIS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_LIS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_LIS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_LIS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_LIS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_LIS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SMPylonKLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SMPylonLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_LIU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_LIU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_LIU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_LIU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_LIU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_LIU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STPylonKRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STPylonRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STBracesKRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STBracesRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STankKRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STankRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SRailsKRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SRailsRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_RIS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_RIS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_RIS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_RIS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_RIS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_RIS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SMPylonKRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SMPylonRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_RIU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_RIU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_RIU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_RIU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_RIU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_RIU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STPylonKRO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STPylonRO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STBracesKRO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STBracesRO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STankKRO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_STankRO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SRailsKRO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SRailsRO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_ROS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_ROS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_ROS0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_ROS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_ROS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_ROS1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SMPylonKRO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_SMPylonRO": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_ROU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_ROU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_ROU0": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslK_ROU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMsl_ROU1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Stores_XMslP_ROU1": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
@@ -5218,6 +5813,76 @@
     -1
    ]
   },
+  "Ground_R11Stow": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Ground_RfTruck": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Ground_RfStow": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Ground_RfExt": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Ground_RfTools": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Ground_RfChockN": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Ground_RfChockL": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Ground_RfChockR": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Ground_RfHose": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "Ground_RfWire": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
   "Ground_HoseCoil": {
    "nodes": "",
    "args": [],
@@ -5232,14 +5897,28 @@
     -1
    ]
   },
-  "ColStoreTankL": {
+  "ColStoreTankLO": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "ColStoreTankR": {
+  "ColStoreTankLI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "ColStoreTankRI": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "ColStoreTankRO": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
@@ -7479,8 +8158,8 @@
   ],
   "A_36_35__S": [
    1,
-   2247,
-   2048
+   5465,
+   4336
   ],
   "A_37_36_35": [
    1,
@@ -7634,8 +8313,8 @@
   ],
   "A_63_62__S": [
    1,
-   2247,
-   2048
+   5465,
+   4336
   ],
   "A_64_63_62": [
    1,
@@ -7822,12 +8501,22 @@
    114,
    46
   ],
-  "ColStoreTankL": [
+  "ColStoreTankLI": [
    1,
    276,
    132
   ],
-  "ColStoreTankR": [
+  "ColStoreTankLO": [
+   1,
+   276,
+   132
+  ],
+  "ColStoreTankRI": [
+   1,
+   276,
+   132
+  ],
+  "ColStoreTankRO": [
    1,
    276,
    132
@@ -7978,9 +8667,9 @@
    2
   ],
   "Fuselage": [
-   46,
-   729522,
-   356978
+   44,
+   757316,
+   353059
   ],
   "Fuselage__BLeftVerticalStabilizer": [
    2,
@@ -8039,23 +8728,23 @@
   ],
   "Ground_CartHose": [
    2,
-   1289,
+   1284,
    1104
   ],
   "Ground_ChockL": [
    2,
-   140,
-   80
+   517,
+   316
   ],
   "Ground_ChockN": [
    2,
-   126,
-   80
+   466,
+   316
   ],
   "Ground_ChockR": [
    2,
-   140,
-   80
+   517,
+   316
   ],
   "Ground_CoverKL": [
    3,
@@ -8079,22 +8768,22 @@
   ],
   "Ground_ExhaustKL": [
    4,
-   462,
+   448,
    270
   ],
   "Ground_ExhaustKR": [
    4,
-   464,
+   448,
    270
   ],
   "Ground_ExhaustL": [
    4,
-   462,
+   448,
    270
   ],
   "Ground_ExhaustR": [
    4,
-   464,
+   448,
    270
   ],
   "Ground_HoseCoil": [
@@ -8104,38 +8793,88 @@
   ],
   "Ground_Ladder": [
    5,
-   832,
+   828,
    488
   ],
   "Ground_Props": [
-   7,
-   1612,
-   992
+   26,
+   72328,
+   50490
+  ],
+  "Ground_R11Stow": [
+   2,
+   151,
+   116
   ],
   "Ground_RbfGear": [
    5,
-   736,
+   712,
    588
   ],
   "Ground_RbfStart": [
    6,
-   1740,
+   1716,
    1028
   ],
-  "Ground_Trailer": [
+  "Ground_RfChockL": [
+   2,
+   517,
+   316
+  ],
+  "Ground_RfChockN": [
+   2,
+   466,
+   316
+  ],
+  "Ground_RfChockR": [
+   2,
+   517,
+   316
+  ],
+  "Ground_RfExt": [
+   9,
+   3965,
+   3104
+  ],
+  "Ground_RfHose": [
+   3,
+   1565,
+   1348
+  ],
+  "Ground_RfStow": [
+   2,
+   151,
+   116
+  ],
+  "Ground_RfTools": [
    6,
-   4836,
-   3064
+   2022,
+   1192
+  ],
+  "Ground_RfTruck": [
+   21,
+   43006,
+   32226
+  ],
+  "Ground_RfWire": [
+   2,
+   938,
+   662
+  ],
+  "Ground_Trailer": [
+   9,
+   18029,
+   13092
   ],
   "Ground_TrailerLoad": [
-   5,
-   1984,
-   1072
+   7,
+   5084,
+   3048
   ],
   "Ground_TrailerMsl": [
-   4,
-   9752,
-   9776
+   11,
+   56372,
+   46792
   ],
   "HudCombiner": [
    1,
@@ -8626,6 +9365,11 @@
    1,
    54,
    38
+  ],
+  "P_Consoles": [
+   2,
+   12142,
+   9693
   ],
   "P_ICP_0": [
    2,
@@ -9124,93 +9868,513 @@
   ],
   "Stores_AIM120F_Pylon3": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120F_Pylon4": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120F_Pylon5": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120F_Pylon7": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120F_Pylon8": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120F_Pylon9": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120_Pylon3": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120_Pylon4": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120_Pylon5": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120_Pylon7": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120_Pylon8": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM120_Pylon9": [
    1,
-   2629,
-   2840
+   5858,
+   4680
   ],
   "Stores_AIM9F_L": [
    1,
-   2247,
-   2048
+   5465,
+   4336
   ],
   "Stores_AIM9F_R": [
    1,
-   2247,
-   2048
+   5465,
+   4336
   ],
-  "Stores_TankKL": [
-   2,
-   4220,
-   7244
+  "Stores_SMPylonKLI": [
+   5,
+   2468,
+   2560
   ],
-  "Stores_TankKR": [
-   2,
-   4212,
-   7244
+  "Stores_SMPylonKLO": [
+   5,
+   2472,
+   2560
   ],
-  "Stores_TankL": [
-   2,
-   4220,
-   7244
+  "Stores_SMPylonKRI": [
+   5,
+   2468,
+   2560
   ],
-  "Stores_TankR": [
-   2,
-   4212,
-   7244
+  "Stores_SMPylonKRO": [
+   5,
+   2470,
+   2560
+  ],
+  "Stores_SMPylonLI": [
+   5,
+   2468,
+   2560
+  ],
+  "Stores_SMPylonLO": [
+   5,
+   2472,
+   2560
+  ],
+  "Stores_SMPylonRI": [
+   5,
+   2468,
+   2560
+  ],
+  "Stores_SMPylonRO": [
+   5,
+   2470,
+   2560
+  ],
+  "Stores_SRailsKLI": [
+   4,
+   2540,
+   1416
+  ],
+  "Stores_SRailsKLO": [
+   4,
+   2540,
+   1416
+  ],
+  "Stores_SRailsKRI": [
+   4,
+   2540,
+   1416
+  ],
+  "Stores_SRailsKRO": [
+   4,
+   2540,
+   1416
+  ],
+  "Stores_SRailsLI": [
+   4,
+   2540,
+   1416
+  ],
+  "Stores_SRailsLO": [
+   4,
+   2540,
+   1416
+  ],
+  "Stores_SRailsRI": [
+   4,
+   2540,
+   1416
+  ],
+  "Stores_SRailsRO": [
+   4,
+   2540,
+   1416
+  ],
+  "Stores_STBracesKLI": [
+   1,
+   624,
+   368
+  ],
+  "Stores_STBracesKLO": [
+   1,
+   624,
+   368
+  ],
+  "Stores_STBracesKRI": [
+   1,
+   624,
+   368
+  ],
+  "Stores_STBracesKRO": [
+   1,
+   624,
+   368
+  ],
+  "Stores_STBracesLI": [
+   1,
+   624,
+   368
+  ],
+  "Stores_STBracesLO": [
+   1,
+   624,
+   368
+  ],
+  "Stores_STBracesRI": [
+   1,
+   624,
+   368
+  ],
+  "Stores_STBracesRO": [
+   1,
+   624,
+   368
+  ],
+  "Stores_STPylonKLI": [
+   1,
+   352,
+   480
+  ],
+  "Stores_STPylonKLO": [
+   1,
+   352,
+   480
+  ],
+  "Stores_STPylonKRI": [
+   1,
+   352,
+   480
+  ],
+  "Stores_STPylonKRO": [
+   1,
+   352,
+   480
+  ],
+  "Stores_STPylonLI": [
+   1,
+   352,
+   480
+  ],
+  "Stores_STPylonLO": [
+   1,
+   352,
+   480
+  ],
+  "Stores_STPylonRI": [
+   1,
+   352,
+   480
+  ],
+  "Stores_STPylonRO": [
+   1,
+   352,
+   480
+  ],
+  "Stores_STankKLI": [
+   1,
+   5242,
+   7900
+  ],
+  "Stores_STankKLO": [
+   1,
+   5242,
+   7900
+  ],
+  "Stores_STankKRI": [
+   1,
+   5242,
+   7900
+  ],
+  "Stores_STankKRO": [
+   1,
+   5242,
+   7900
+  ],
+  "Stores_STankLI": [
+   1,
+   5242,
+   7900
+  ],
+  "Stores_STankLO": [
+   1,
+   5242,
+   7900
+  ],
+  "Stores_STankRI": [
+   1,
+   5242,
+   7900
+  ],
+  "Stores_STankRO": [
+   1,
+   5242,
+   7900
+  ],
+  "Stores_XMslK_LIS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_LIS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_LIU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_LIU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_LOS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_LOS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_LOU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_LOU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_RIS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_RIS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_RIU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_RIU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_ROS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_ROS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_ROU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslK_ROU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_LIS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_LIS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_LIU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_LIU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_LOS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_LOS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_LOU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_LOU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_RIS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_RIS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_RIU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_RIU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_ROS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_ROS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_ROU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMslP_ROU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_LIS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_LIS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_LIU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_LIU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_LOS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_LOS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_LOU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_LOU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_RIS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_RIS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_RIU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_RIU1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_ROS0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_ROS1": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_ROU0": [
+   1,
+   5858,
+   4680
+  ],
+  "Stores_XMsl_ROU1": [
+   1,
+   5858,
+   4680
   ],
   "Turbine_Left": [
    4,
@@ -9260,8 +10424,9 @@
   "lamp_formation": "standard exterior",
   "store_aim120": "standard exterior",
   "store_aim9x": "standard exterior",
-  "store_tank": "standard exterior",
   "store_pylon": "standard exterior",
+  "store_tank": "standard exterior",
+  "store_lau128": "standard exterior",
   "gnd_alu": "standard exterior",
   "gnd_blue": "standard exterior",
   "gnd_dark": "standard exterior",
@@ -9278,10 +10443,25 @@
   "gnd_stencil": "standard exterior",
   "gnd_trailer": "standard exterior",
   "gnd_tread": "standard exterior",
+  "gnd_tread_tyre": "standard exterior",
   "gnd_webbing": "standard exterior",
+  "gnd_amber": "standard exterior",
+  "gnd_blacktext": "standard exterior",
+  "gnd_glass": "standard exterior",
   "gnd_green": "standard exterior",
   "gnd_label": "standard exterior",
+  "gnd_lamp": "standard exterior",
+  "gnd_mjgrey": "standard exterior",
+  "gnd_mjtext": "standard exterior",
+  "gnd_odtruck": "standard exterior",
+  "gnd_placard": "standard exterior",
+  "gnd_r11rear": "standard exterior",
+  "gnd_r11tank": "standard exterior",
+  "gnd_redlens": "standard exterior",
+  "gnd_tankblack": "standard exterior",
+  "gnd_tankod": "standard exterior",
   "gnd_tool": "standard exterior",
+  "gnd_redrubber": "standard exterior",
   "f22_fire_turbine": "standard exterior",
   "f22_fire_flap": "standard exterior",
   "f22_fire_liner": "standard exterior",
@@ -9314,6 +10494,7 @@
  "full_res": [
   "f22_acc",
   "f22_acc2",
+  "f22_aces_ii",
   "f22_extra",
   "f22_frame_lower",
   "f22_frame_upper",

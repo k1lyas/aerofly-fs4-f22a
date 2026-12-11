@@ -207,7 +207,7 @@ def donor_state(donor, manifest):
 
 def generate(donor, stage, version, log_path):
     env = dict(os.environ, F22_SOUND_DIR=stage, F22_VERSION=version, PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1')
-    for k in ('F22_TEST', 'AC', 'PYTHONPATH'):
+    for k in ('AC', 'PYTHONPATH'):           # (AC would point the generator at another aircraft's description)
         env.pop(k, None)
     data = [os.path.join(GEN, 'data', f) for f in ('parts.json', 'geometry.json', 'anim.json', 'anim_pivots.json')]
     runs = [[os.path.join(GEN, 'make_f22.py'), donor] + data + [stage],
@@ -333,6 +333,15 @@ def main():
 
     os.makedirs(os.path.dirname(target), exist_ok=True)
     if os.path.isdir(target):
+        # the player's own liveries (livery_kit, LIVERIES.md): repaint folders the package does not carry come along
+        for d in sorted(os.listdir(target)):
+            opt = os.path.join(target, d, 'option.tmc')
+            if os.path.exists(os.path.join(stage, d)) or not os.path.isfile(opt):
+                continue
+            if 'repaint' not in open(opt, encoding='utf-8', errors='replace').read():
+                continue
+            shutil.copytree(os.path.join(target, d), os.path.join(stage, d))
+            say('kept your livery: %s' % d)
         say('previous F-22 moved to %s' % backup(target, backups))
     os.replace(stage, target)
     say('\nINSTALLED: %s\nStart Aerofly FS 4 - the aircraft is listed as "F-22A" (Lockheed Martin F-22A Raptor).' % target)

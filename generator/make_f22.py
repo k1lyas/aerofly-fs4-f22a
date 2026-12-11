@@ -13,6 +13,7 @@ import tvc_f22
 import burner_f22
 import failures_f22
 import breakage_f22
+import stations_f22             # (1.0, stage 4) the four wing stations
 import mfd_f22
 import mfd_symbols
 import cockpit_controls
@@ -506,8 +507,16 @@ WAVE_CDA = [(0.80, 0.00), (0.90, 0.05), (1.00, 0.25), (1.10, 0.35), (1.20, 0.33)
             (1.90, 0.75), (2.10, 1.40), (2.25, 2.10), (2.50, 4.00), (4.00, 10.0)]
 # above 34000 ft the afterburner gains with altitude (60000 ft reached M2.72 with the factor falling there): rising
 # again holds ~M2.25 up to 65000 ft (estimate with T = AB x sigma x (1 + 0.54 M + 1.07e-4 h), dry thrust ~M1.5)
-WAVE_ALT = [(5000, 1.65), (7170, 1.52), (11600, 1.33), (18750, 1.17), (24540, 1.0), (30090, 1.5), (46560, 3.9),
-            (69680, 8.1), (101325, 8.8)]
+# 1.0 stage 1 (2026-12-07), refitted from the DATA page videos (full afterburner, 5200 / 15000 / 25000 / 35000 ft):
+# drag there is q (1.51 + WAVE_CDA x factor) m2 at every altitude (base 1.50-1.53 from each plateau) and the thrust
+# along each run is known, so each factor below puts the top speed on ~800 KCAS of real air data (airdata_f22) - the
+# F-22's public M1.21 at sea level and M2.25 at 35000 ft are both that. Sea level from the 5200 ft thrust x 1.1. Above
+# 35000 ft the old shape x 1.41 (M2.25 held up high). The factor by altitude is a stand-in: what really holds a
+# fighter there is its engine control taking thrust back at high dynamic pressure, and the game's jet_engine has no
+# input for that - two governors on the command were tried the same day and dropped (airdata_f22). The old factors
+# (8.8 at sea level, 1.0 at 34000 ft) let it reach 920 / 890 / 852 / 827 real KCAS.
+WAVE_ALT = [(5000, 2.33), (7170, 2.14), (11600, 1.88), (18750, 1.65), (24180, 1.41), (38140, 4.72), (57510, 11.59),
+            (83470, 9.14), (101325, 8.3)]
 wave = D['MachDragIncrease']
 wave.name = 'MachDragIncreaseMach'
 setv(wave, 'Map', ' ' + ' '.join('(%.2f %.3f)' % (m, c / 10.0) for m, c in WAVE_CDA) + ' ')
@@ -814,15 +823,75 @@ for bay, short in (('Left', 'LFT'), ('Center', 'CTR'), ('Right', 'RGT'), ('All',
     D['F22Bay%sMenuLabel' % bay] = obj(dyn, 'constant_text', 'F22Bay%sMenuLabel' % bay, D['F22BayMenuLabel'],
                                        Input=short)
 # SMS right column (0.9.2, weapons_f22): select AIM-120 / AIM-9X (boxed = selected), REL releases the next missile of
-# the selected kind, S-J jettisons the ferry tanks (as EMER JETT)
+# the selected kind (on the JETT page: the marked stores). (S-J removed 2026-12-10: it dropped the tanks, then only
+# repeated the JETT key)
 SMS_RIGHT = {10: ('F22Sms120', '120', 'F22WpnSelect120.Trigger', 'F22WpnIs120.Output'),
              11: ('F22Sms9x', '9X', 'F22WpnSelect9x.Trigger', 'F22WpnIs9x.Output'),
-             13: ('F22SmsRel', 'REL', 'F22WpnRelPress.Trigger', None),
-             14: ('F22SmsSj', 'S-J', 'F22JettPress.Trigger', None)}
-# (0.9.2) LOAD: the next load, on the ground only - CLEAN, COMBAT, FERRY, FULL (loads_f22)
-SMS_RIGHT[12] = ('F22SmsLoad', 'LOAD', 'F22LoadKey.Trigger', None)
+             13: ('F22SmsRel', 'REL', 'F22Pickle.Trigger', None)}
 for k_, (name_, text_, _, _) in SMS_RIGHT.items():
     D[name_ + 'MenuLabel'] = obj(dyn, 'constant_text', name_ + 'MenuLabel', D['F22BayMenuLabel'], Input=text_)
+# (1.0, stage 4: the mock-up of 2026-12-08) three modes of the SMS page, on the bottom keys: STRS (the bays' doors left,
+# 120 / 9X / REL right), JETT (top keys over the four pylons mark TANK / PYL, the middle one BAYS; REL
+# drops the marked with MASTER ARM to ARM - 2026-12-10, as the F-16's S-J) and LOAD (top keys step each station's fit, the middle one the bays - on the ground, parking brake
+# set). One mode for every MFD: each key's label, action and box follow it (keys: 0-4 bottom, 5-9 left, 10-14 right,
+# 15-19 top, left to right / top to bottom)
+_sms_at = D['F22BayMenuLabel']
+
+
+def _sms_label(text):
+    name = 'F22SmsLabel' + re.sub(r'[^A-Za-z0-9]', '', text)
+    if name not in D:
+        D[name] = obj(dyn, 'constant_text', name, _sms_at, Input=text)
+    return name + '.Output'
+
+
+obj(dyn, 'variable', 'F22SmsMode', _sms_at, Value='0.0')
+for k_, mode_ in enumerate(('STRS', 'JETT', 'LOAD')):
+    obj(dyn, 'event_value', 'F22SmsModeSet%d' % k_, _sms_at, Input='%.1f' % k_, Events=' F22SmsMode.Set ')
+    obj(dyn, 'logic_equal', 'F22SmsModeIs%d' % k_, _sms_at, Input0='F22SmsMode.Output', Input1='%.1f' % k_)
+for st in stations_f22.ST:
+    obj(dyn, 'multiplexer_text', 'F22JettSelText' + st, _sms_at, InputSelect='F22JettSel%s.Output' % st,
+        Inputs=' BlankLabel.Output %s %s ' % (_sms_label('TANK'), _sms_label('PYL')))
+
+
+def _sms_key(name, per_mode):
+    """A key of the SMS page: per mode (STRS, JETT, LOAD) (label signal or None, events or None, box signal or None)
+    -> (label, events, box) for _menu_el."""
+    lbl = obj(dyn, 'multiplexer_text', name + 'Text', _sms_at, InputSelect='F22SmsMode.Output',
+              Inputs=' %s ' % ' '.join((m_[0] or 'BlankLabel.Output') for m_ in per_mode))
+    for k_, m_ in enumerate(per_mode):
+        if m_[1]:
+            obj(dyn, 'event_value', '%sGo%d' % (name, k_), _sms_at, Input='0.0', Events=' %s ' % m_[1])
+    obj(dyn, 'event_demultiplexer', name + 'Press', _sms_at, InputSelect='F22SmsMode.Output',
+        Events=' %s ' % ' '.join(('%sGo%d.Trigger' % (name, k_)) if m_[1] else 'F22LoadNopEv.Trigger' for k_, m_ in enumerate(per_mode)))
+    obj(dyn, 'multiplexer', name + 'Box', _sms_at, InputSelect='F22SmsMode.Output',
+        Inputs=' %s ' % ' '.join((m_[2] or '0.0') for m_ in per_mode))
+    return name + 'Text.Output', name + 'Press.Trigger', name + 'Box.Output'
+
+
+_none = (None, None, None)
+SMS_KEYS = {}
+for k_, mode_ in enumerate(('STRS', 'JETT', 'LOAD')):
+    SMS_KEYS[(0, 1, 3)[k_]] = _sms_key('F22SmsMode%sKey' % mode_, [(_sms_label(mode_), 'F22SmsModeSet%d.Trigger' % k_,
+                                                                    'F22SmsModeIs%d.Output' % k_)] * 3)
+for k_, bay in enumerate(('Left', 'Center', 'Right', 'All')):
+    # (LOAD: the top one is SYM - a station's step sets its mirror too, stations_f22)
+    SMS_KEYS[5 + k_] = _sms_key('F22SmsBay%sKey' % bay, [('F22Bay%sMenuLabel.Output' % bay, 'F22Bay%sToggle.Trigger' % bay,
+                                                          None if bay == 'All' else 'F22Bay%sCommand.Output' % bay), _none,
+                                                         (_sms_label('SYM'), 'F22LoadSymToggle.Trigger', 'F22LoadSym.Output')
+                                                         if k_ == 0 else _none])
+# (the selected kind's box: our own sprites, mfd_symbols SelBox* - the menu's box cut into the vertical figures)
+SMS_KEYS[10] = _sms_key('F22Sms120Key', [('F22Sms120MenuLabel.Output', 'F22WpnSelect120.Trigger', None), _none, _none])
+SMS_KEYS[11] = _sms_key('F22Sms9xKey', [('F22Sms9xMenuLabel.Output', 'F22WpnSelect9x.Trigger', None), _none, _none])
+SMS_KEYS[13] = _sms_key('F22SmsRelKey', [('F22SmsRelMenuLabel.Output', 'F22Pickle.Trigger', None),
+                                         ('F22SmsRelMenuLabel.Output', 'F22Pickle.Trigger', None), _none])
+for k_, st in zip((15, 16, 18, 19), stations_f22.ST):
+    SMS_KEYS[k_] = _sms_key('F22SmsSt%sKey' % st, [_none,
+                                                    ('F22JettSelText%s.Output' % st, 'F22JettMark%s.Trigger' % st,
+                                                     'F22JettSelTank%s.Output' % st),
+                                                    ('F22FitText%s.Output' % st, 'F22LoadStation%s.Trigger' % st, None)])
+SMS_KEYS[17] = _sms_key('F22SmsBaysKey', [_none, (_sms_label('BAYS'), 'F22JettMarkBays.Trigger', 'F22JettSelBays.Output'),
+                                          ('F22BaysText.Output', 'F22LoadBays.Trigger', None)])
 for prefix in ('LeftMFD', 'RightMFD', 'MPCD', 'LowerMFD'):
     # MENU of the BAY page: the Hornet stores page's own MENU button (back to the menu). Copied from the support menu
     # page, it was that page's MENU label, whose events are emptied above (the label must not flip menus) - the BAY
@@ -835,14 +904,11 @@ for prefix in ('LeftMFD', 'RightMFD', 'MPCD', 'LowerMFD'):
         assert els[5].name == 'Blank', (prefix, els[5].name)
         els[5] = link.clone()
     els = [e.clone() for e in D[prefix + 'SupportMenuPage'].find('Elements').children]
-    for k, bay in enumerate(('Left', 'Center', 'Right')):
-        els[5 + k] = _menu_el('F22Bay%sButton' % bay, 'F22Bay%sMenuLabel.Output' % bay, 'F22Bay%sToggle.Trigger' % bay,
-                              'F22Bay%sCommand.Output' % bay)
-    els[8] = _menu_el('F22BayAllButton', 'F22BayAllMenuLabel.Output', 'F22BayAllToggle.Trigger')
-    for k, (name_, _, events_, inp_) in SMS_RIGHT.items():
-        els[k] = _menu_el(name_ + 'Button', name_ + 'MenuLabel.Output', events_, inp_)
-    for k in range(len(els)):                         # a page of its own: the bay buttons, SMS and MENU (2) only
-        if k != 2 and not 5 <= k <= 8 and k not in SMS_RIGHT:
+    for k in range(len(els)):                         # a page of its own: the SMS keys (1.0: by mode) and MENU (2)
+        if k in SMS_KEYS:
+            txt_, ev_, box_ = SMS_KEYS[k]
+            els[k] = _menu_el('F22SmsKey%d' % k, txt_, ev_, box_)
+        elif k != 2:
             els[k] = tmd.Node('text_menu_basic_page_element', 'Blank', leaf=False)
     els[2] = stores_menu
     D[prefix + 'StoresMenuPage'].find('Elements').children = els
@@ -879,7 +945,7 @@ for prefix in ('LeftMFD', 'RightMFD', 'MPCD', 'LowerMFD'):
                                             12: _menu_el('F22BingoDownButton', 'ArrowDownLarge.Output', 'F22BingoDown.Trigger'),
                                             13: _menu_el('F22JokerUpButton', 'ArrowUpLarge.Output', 'F22JokerUp.Trigger'),
                                             14: _menu_el('F22JokerDownButton', 'ArrowDownLarge.Output', 'F22JokerDown.Trigger')})
-    _keep(D[prefix + 'FlightControlMenuPage'], {2})      # (DIR and VEC: below, with the SYS keys they came from)
+    _keep(D[prefix + 'FlightControlMenuPage'], {2})      # (DIR and VEC: on SYS, below)
     _keep(D[prefix + 'EngineMenuPage'], {2})
     _keep(D[prefix + 'HSIMenuPage'], {2, 5, 6, 13, 17}, {1: sa.clone()})
     _keep(D[prefix + 'SituationAwarenessMenuPage'], {2, 17}, {1: hsi.clone()})
@@ -904,13 +970,14 @@ for prefix in ('LeftMFD', 'RightMFD', 'MPCD', 'LowerMFD'):
     for page in (D[prefix + 'TacticalMenuPage'], D[prefix + 'SupportMenuPage']):
         els = page.find('Elements').children
         els[4] = _menu_el('F22TvcPageLink', 'F22TvcMenuLabel.Output', bit_event + '.Trigger')
-    # DIR and VEC on the FCS page since 2026-11-17 (flight control modes; they were on SYS)
-    _keep(D[prefix + 'FlightControlMenuPage'], {2}, {5: _menu_el('F22DirectButton', 'F22DirectMenuLabel.Output', 'F22DirectToggle.Trigger', 'F22DirectMode.Output'),
-                                                     6: _menu_el('F22VectorButton', 'F22VectorMenuLabel.Output', 'F22VectorToggle.Trigger', 'F22VectorOn.Output')})
-    _keep(D[prefix + 'BuiltInTestMenuPage'], {2}, {
+    # DIR and VEC: on FCS 2026-11-17 .. 2026-12-10, back on SYS with every other mode for 1.0 (the user: FCS the state,
+    # SYS the modes with their keys - mfd_f22.sys_page)
+    _keep(D[prefix + 'BuiltInTestMenuPage'], {2}, {5: _menu_el('F22DirectButton', 'F22DirectMenuLabel.Output', 'F22DirectToggle.Trigger', 'F22DirectMode.Output'),
+                                                   6: _menu_el('F22VectorButton', 'F22VectorMenuLabel.Output', 'F22VectorToggle.Trigger', 'F22VectorOn.Output'),
                                                    # (7, VOX: gone - the RADIO VOL knob's OFF mutes the voice,
                                                    # 2026-11-07: one control, not three)
-                                                   8: _menu_el('F22GcasButton', 'F22GcasMenuLabel.Output', 'F22GcasToggle.Trigger', 'F22GcasArmed.Output'),
+                                                   # (GCAS on key 7 since 1.0: on 8 its label ran into ALT GR's)
+                                                   7: _menu_el('F22GcasButton', 'F22GcasMenuLabel.Output', 'F22GcasToggle.Trigger', 'F22GcasArmed.Output'),
                                                    # ALT GR: the alternate gear extension (failures_f22 gear_dynamics;
                                                    # the DCS cockpit has no handle for it) - lit once pulled, until RST
                                                    9: _menu_el('F22AltGearButton', 'F22AltGearMenuLabel.Output', 'F22AltGearPull.Trigger', 'F22AltGear.Output'),
@@ -927,30 +994,103 @@ for prefix in ('LeftMFD', 'RightMFD', 'MPCD', 'LowerMFD'):
                                                    13: _menu_el('F22AtDownButton', 'ArrowDownSmall.Output', 'F22AtStepDown.Trigger')})
 # STAT and APPR (2026-11-22, avionics block A, mfd_f22.stat_page / appr_page): the Hornet's mission initialisation
 # (page 17) and EW (page 14) pages become them, linked from the menu's left column under BAY (keys 6, 7); on their own
-# pages only MENU. AUTO (right MFD only, key 12): the right MFD follows the flight - the checklist parked on the ground,
-# APPR once the gear goes down in the air, FUEL once it comes up; off at start, boxed while on
+# pages only MENU. AUTO (key 12 of the menu; 1.0: on all three MFDs, each its own, on at start, boxed while on): the
+# MFD follows the flight - see MFD_PHASES below
 D['F22StatMenuLabel'] = obj(dyn, 'constant_text', 'F22StatMenuLabel', D['F22BayMenuLabel'], Input='STAT')
 D['F22ApprMenuLabel'] = obj(dyn, 'constant_text', 'F22ApprMenuLabel', D['F22BayMenuLabel'], Input='APPR')
 D['F22MfdAutoMenuLabel'] = obj(dyn, 'constant_text', 'F22MfdAutoMenuLabel', D['F22BayMenuLabel'], Input='AUTO')
-obj(dyn, 'variable', 'F22MfdAuto', D['F22BayMenuLabel'], Value='0.0')
-obj(dyn, 'logic_invert', 'F22MfdAutoOther', D['F22BayMenuLabel'], Input='F22MfdAuto.Output')
-obj(dyn, 'event_value', 'F22MfdAutoToggle', D['F22BayMenuLabel'], Input='F22MfdAutoOther.Output', Events=' F22MfdAuto.Set ')
+AUTO_MFDS = {'LeftMFD': 'L', 'RightMFD': 'R', 'LowerMFD': 'B'}
+for prefix, k in AUTO_MFDS.items():
+    obj(dyn, 'variable', 'F22MfdAuto' + k, D['F22BayMenuLabel'], Value='1.0')
+    obj(dyn, 'logic_invert', 'F22MfdAutoOther' + k, D['F22BayMenuLabel'], Input='F22MfdAuto%s.Output' % k)
+    obj(dyn, 'event_value', 'F22MfdAutoToggle' + k, D['F22BayMenuLabel'], Input='F22MfdAutoOther%s.Output' % k,
+        Events=' F22MfdAuto%s.Set ' % k)
+# (1.0, the user 2026-12-10) a cold start leaves AUTO off on all three - the pilot turns it on; a hot start (runway, in
+# the air) keeps it on. Cold = the ground equipment's own decision (ground_f22 F22GndColdStart: on the ground, both
+# engines off, in the first seconds)
+obj(dyn, 'event_value', 'F22MfdAutoAllOff', D['F22BayMenuLabel'], Input='0.0',
+    Events=' %s ' % ' '.join('F22MfdAuto%s.Set' % k for k in AUTO_MFDS.values()))
+obj(dyn, 'event_edge_rising', 'F22MfdAutoColdEdge', D['F22BayMenuLabel'], Input='F22GndColdStart.Output',
+    Events=' F22MfdAutoAllOff.Trigger ', Value=1.0, Threshold=0.5)
 for prefix in ('LeftMFD', 'RightMFD', 'MPCD', 'LowerMFD'):
     for page in (D[prefix + 'TacticalMenuPage'], D[prefix + 'SupportMenuPage']):
         els = page.find('Elements').children
         assert els[6].name == 'Blank' and els[7].name == 'Blank' and els[12].name == 'Blank', prefix
         els[6] = _menu_el('F22StatPageLink', 'F22StatMenuLabel.Output', 'Set%sMissionInitialization.Trigger' % prefix)
         els[7] = _menu_el('F22ApprPageLink', 'F22ApprMenuLabel.Output', 'Set%sElectronicWarfare.Trigger' % prefix)
-        if prefix == 'RightMFD':
-            els[12] = _menu_el('F22MfdAutoButton', 'F22MfdAutoMenuLabel.Output', 'F22MfdAutoToggle.Trigger', 'F22MfdAuto.Output')
+        if prefix in AUTO_MFDS:
+            k = AUTO_MFDS[prefix]
+            els[12] = _menu_el('F22MfdAutoButton' + k, 'F22MfdAutoMenuLabel.Output', 'F22MfdAutoToggle%s.Trigger' % k,
+                               'F22MfdAuto%s.Output' % k)
     _keep(D[prefix + 'MissionInitializationMenuPage'], {2})
     _keep(D[prefix + 'ElectronicWarfareMenuPage'], {2})
-for name, inputs, event in (('Appr', 'AnyGearDown.Output F22AtAirborne.Output', 'SetRightMFDElectronicWarfare'),
-                            ('Fuel', 'F22GearNotDown.Output F22AtAirborne.Output', 'SetRightMFDPageToFuel'),
-                            ('Parked', 'OnGroundSensor.Output ParkingBrakeSet.Output', 'SetRightMFDChecklist')):
-    obj(dyn, 'logic_and', 'F22MfdAuto' + name, D['F22BayMenuLabel'], Inputs=' F22MfdAuto.Output %s ' % inputs)
-    obj(dyn, 'event_edge_rising', 'F22MfdAuto%sEdge' % name, D['F22BayMenuLabel'], Input='F22MfdAuto%s.Output' % name,
-        Events=' %s.Trigger ' % event, Value=1.0, Threshold=0.5)
+# The flight's phases (1.0, stage 2, agreed with the user 2026-12-07 on a mock-up): as a phase begins, each MFD with
+# AUTO on opens its page for it, and the checklist page its list; a page picked by hand stays until the next phase.
+# A phase begins when its condition has held 1 s (no flicker, and the start's state counts as a beginning). Pages by
+# their page-switch events: ENG Engines, SMS Stores, STAT MissionInitialization, FCS FlightControls, FUEL PageToFuel,
+# FPAS FlightPerformanceAdvisorySystem, APPR ElectronicWarfare, CHK Checklist.
+# 'flown': airborne this flight (latched); 'gear was up': the gear up in the air since the last touchdown - the gear
+# coming down in the air is then an approach, not the take-off it still hangs from
+obj(dyn, 'logic_confirm_delay', 'F22PhAirborne', D['F22BayMenuLabel'], Input='F22AtAirborne.Output', TimeUp=2.0,
+    TimeDown=2.0, Threshold=0.5)
+obj(dyn, 'logic_invert', 'F22PhGround', D['F22BayMenuLabel'], Input='F22PhAirborne.Output')
+obj(dyn, 'mixlinear', 'F22PhFlownRate', D['F22BayMenuLabel'], Input0='F22PhAirborne.Output', Input1='0.0', Weight0=10.0,
+    Weight1=0.0)
+obj(dyn, 'integral_clamped', 'F22PhFlownLatch', D['F22BayMenuLabel'], Input='F22PhFlownRate.Output', Range=' 0.0 1.0 ',
+    Value=0.0)
+obj(dyn, 'logic_greater', 'F22PhFlown', D['F22BayMenuLabel'], Input0='F22PhFlownLatch.Output', Input1='0.5')
+obj(dyn, 'logic_invert', 'F22PhNotFlown', D['F22BayMenuLabel'], Input='F22PhFlown.Output')
+obj(dyn, 'logic_and', 'F22PhGearUpAir', D['F22BayMenuLabel'], Inputs=' F22PhAirborne.Output F22GearNotDown.Output ')
+obj(dyn, 'mixlinear', 'F22PhGearWasUpRate', D['F22BayMenuLabel'], Input0='F22PhGearUpAir.Output',
+    Input1='F22PhGround.Output', Weight0=10.0, Weight1=-10.0)
+obj(dyn, 'integral_clamped', 'F22PhGearWasUpLatch', D['F22BayMenuLabel'], Input='F22PhGearWasUpRate.Output',
+    Range=' 0.0 1.0 ', Value=0.0)
+obj(dyn, 'logic_greater', 'F22PhGearWasUp', D['F22BayMenuLabel'], Input0='F22PhGearWasUpLatch.Output', Input1='0.5')
+obj(dyn, 'logic_invert', 'F22PhGearNotYetUp', D['F22BayMenuLabel'], Input='F22PhGearWasUp.Output')
+obj(dyn, 'logic_or', 'F22PhAnyEngine', D['F22BayMenuLabel'], Inputs=' Engine1Running.Output Engine2Running.Output ')
+obj(dyn, 'logic_invert', 'F22PhNoEngine', D['F22BayMenuLabel'], Input='F22PhAnyEngine.Output')
+obj(dyn, 'logic_greater', 'F22PhStill', D['F22BayMenuLabel'], Input0='1.0',
+    Input1='InertialReferenceSystem.OutputGroundSpeed')
+# a screen opens its phase page once it has power too (2026-12-07: on a cold start the phase began with the screens
+# dark and they came up on MENU when switched on): DC power and its MODE knob off OFF, held 1.5 s (the screen's own
+# start-up shows MENU first)
+for prefix, k in AUTO_MFDS.items():
+    scr = {'L': 'LeftMfd', 'R': 'RightMfd', 'B': 'LowerMfd'}[k]
+    obj(dyn, 'logic_greater', 'F22MfdLit' + k, D['F22BayMenuLabel'], Input0='F22%sModeLevel.Output' % scr, Input1='0.1')
+    obj(dyn, 'logic_and', 'F22MfdPowered' + k, D['F22BayMenuLabel'],
+        Inputs=' DCBusEssentialOn.Output F22MfdLit%s.Output ' % k)
+    obj(dyn, 'logic_confirm_delay', 'F22MfdReady' + k, D['F22BayMenuLabel'], Input='F22MfdPowered%s.Output' % k,
+        TimeUp=1.5, TimeDown=0.0001, Threshold=0.5)
+# (phase, condition, (left, right, lower) page events, checklist)
+MFD_PHASES = [
+    ('Cold', 'F22PhGround F22PhNotFlown F22PhNoEngine', ('Engines', 'Checklist', 'MissionInitialization'), 0),
+    ('BeforeTakeoff', 'F22PhGround F22PhNotFlown F22PhAnyEngine', ('Engines', 'Checklist', 'FlightControls'), 1),
+    # (gear still down from the take-off: an air start with the gear up goes straight to Cruise)
+    ('Takeoff', 'F22PhAirborne AnyGearDown F22PhGearNotYetUp', ('Engines', 'PageToFuel', 'FlightControls'), None),
+    ('Cruise', 'F22PhAirborne F22GearNotDown', ('Engines', 'FlightPerformanceAdvisorySystem', 'MissionInitialization'),
+     None),
+    ('Approach', 'F22PhAirborne AnyGearDown F22PhGearWasUp', ('Engines', 'ElectronicWarfare', 'Checklist'), 2),
+    ('Landed', 'F22PhGround F22PhFlown', ('Engines', 'Checklist', 'MissionInitialization'), 2),
+    ('Parked', 'F22PhGround F22PhFlown ParkingBrakeSet F22PhStill', ('Engines', 'Checklist', 'MissionInitialization'), 3),
+]
+for name, cond, pages, chk in MFD_PHASES:
+    obj(dyn, 'logic_and', 'F22Ph%sNow' % name, D['F22BayMenuLabel'],
+        Inputs=' %s ' % ' '.join(c + '.Output' for c in cond.split()))
+    obj(dyn, 'logic_confirm_delay', 'F22Ph' + name, D['F22BayMenuLabel'], Input='F22Ph%sNow.Output' % name, TimeUp=1.0,
+        TimeDown=0.0001, Threshold=0.5)
+    for (prefix, k), page in zip(AUTO_MFDS.items(), pages):
+        obj(dyn, 'logic_and', 'F22Ph%s%s' % (name, k), D['F22BayMenuLabel'],
+            Inputs=' F22Ph%s.Output F22MfdAuto%s.Output F22MfdReady%s.Output ' % (name, k, k))
+        obj(dyn, 'event_edge_rising', 'F22Ph%s%sEdge' % (name, k), D['F22BayMenuLabel'],
+            Input='F22Ph%s%s.Output' % (name, k), Events=' Set%s%s.Trigger ' % (prefix, page), Value=1.0, Threshold=0.5)
+# combat (MASTER ARM): the left MFD to SMS and back to ENG as before (below, always); the lower MFD with AUTO to FCS
+# while armed in the air, STAT once safe again
+obj(dyn, 'logic_and', 'F22PhArmedAir', D['F22BayMenuLabel'], Inputs=' MasterArmSafeSwitch.Output F22PhAirborne.Output '
+    'F22MfdAutoB.Output ')
+obj(dyn, 'event_edge_rising', 'F22PhArmedAirEdge', D['F22BayMenuLabel'], Input='F22PhArmedAir.Output',
+    Events=' SetLowerMFDFlightControls.Trigger ', Value=1.0, Threshold=0.5)
+obj(dyn, 'event_edge_falling', 'F22PhSafeAirEdge', D['F22BayMenuLabel'], Input='F22PhArmedAir.Output',
+    Events=' SetLowerMFDMissionInitialization.Trigger ', Value=0.0, Threshold=0.5)
 # MASTER ARM (2026-11-25): ARM brings the SMS page up on the left MFD, SAFE puts ENG back there (edges only:
 # the pilot can still pick any page in between)
 obj(dyn, 'event_edge_rising', 'F22MasterArmOnEdge', D['F22BayMenuLabel'], Input='MasterArmSafeSwitch.Output',
@@ -965,6 +1105,11 @@ for k, text in enumerate(CHECKLIST_NAMES):
     obj(dyn, 'event_value', 'F22ChecklistSet%d' % k, D['F22BayMenuLabel'], Input='%.1f' % k, Events=' F22ChecklistIndex.Set ')
     obj(dyn, 'logic_equal', 'F22ChecklistIs%d' % k, D['F22BayMenuLabel'], Input0='F22ChecklistIndex.Output', Input1='%.1f' % k)
     D['F22Checklist%dMenuLabel' % k] = obj(dyn, 'constant_text', 'F22Checklist%dMenuLabel' % k, D['F22BayMenuLabel'], Input=text)
+# the phases' checklists (MFD_PHASES above), once the lists' select events exist
+for name, cond, pages, chk in MFD_PHASES:
+    if chk is not None:
+        obj(dyn, 'event_edge_rising', 'F22Ph%sChk' % name, D['F22BayMenuLabel'], Input='F22Ph%s.Output' % name,
+            Events=' F22ChecklistSet%d.Trigger ' % chk, Value=1.0, Threshold=0.5)
 for prefix in ('LeftMFD', 'RightMFD', 'MPCD', 'LowerMFD'):
     _keep(D[prefix + 'ChecklistMenuPage'], {2}, {5 + k: _menu_el('F22Checklist%dButton' % k, 'F22Checklist%dMenuLabel.Output' % k,
                                                                  'F22ChecklistSet%d.Trigger' % k, 'F22ChecklistIs%d.Output' % k)
@@ -1071,8 +1216,8 @@ AT_PAGE = ufc_page('F22UFCPageAt', [('F22AtLineLabel.Output', 'F22AtPress.Trigge
 obj(dyn, 'constant_text', 'F22AltFloorEntryLabel', anchor, Input=':ALOW')
 ALT_FLOOR_PAGE = ufc_page('F22UFCPageAltFloor', [('F22AltFloorEntryLabel.Output', 'DEV0.Trigger')])
 # LOAD page (OTHR -> LOAD, 2026-11-27: the load picked where it can be seen; anywhere, in the air too - in place
-# of the codes 9901-9904): the presets, the colon on the one set (loads_f22.icp_labels); the stores the SMS shows
-LOAD_PAGE = ufc_page('F22UFCPageLoad', [(lbl, 'F22LoadSet%d.Trigger' % k) for k, lbl in enumerate(loads_f22.icp_labels(obj, dyn, anchor))])
+# of the codes 9901-9904): the presets, the colon on the one set (stations_f22.icp_labels); the stores the SMS shows
+LOAD_PAGE = ufc_page('F22UFCPageLoad', [(lbl, 'F22LoadSet%d.Trigger' % k) for k, lbl in enumerate(stations_f22.icp_labels(obj, dyn, anchor))])
 assert ALT_FLOOR_PAGE == AT_PAGE + 1 and LOAD_PAGE == ALT_FLOOR_PAGE + 1
 enter_events = D['UpFrontEnterEvent'].get('Events').split()
 enter_events += ['ScratchPad.Clear'] * (AT_PAGE - len(enter_events))
@@ -1080,6 +1225,10 @@ setv(D['UpFrontEnterEvent'], 'Events', ' %s F22AtEnterHeld.Trigger F22AltFloorEn
 obj(dyn, 'event_demultiplexer', 'F22AltFloorEnter', anchor, InputSelect='ScratchPadValue.OutputValid', Events=' DEV0.Trigger F22AltFloorSet.Trigger ')
 obj(dyn, 'event_linear', 'F22AltFloorSetValue', anchor, Scaling=0.3048, Offset=0.0, Events=' F22AltFloor.Set ')       # feet
 obj(dyn, 'event_value', 'F22AltFloorSet', anchor, Input='ScratchPadValue.Output', Events=' F22AltFloorSetValue.Trigger ScratchPad.Clear ')
+# REFUEL page (OTHR -> REFUEL, 1.0, 2026-12-11): ground refuelling from the R-11 - 25 / 50 / 75 / 100 %, STOP (refuel_f22;
+# the colon on the target while refuelling)
+import refuel_f22
+REFUEL_PAGE = ufc_page('F22UFCPageRefuel', refuel_f22.icp_options(obj, dyn, anchor))
 ICP_PAGES = {
     'Nav': ufc_page('F22UFCPageNav', [('ILS', ufc_page_event(4)), ('TCN', ufc_page_event(3)), ('ADF', ufc_page_event(15)),
                                       ('CRS', 'UpFrontControllerPageToSelectedCourse.Trigger'),
@@ -1092,14 +1241,15 @@ ICP_PAGES = {
                                       ('RALT', hud_set('HUDBaroRadarSelectSwitch', 1))]),
     # (TIME out 2026-11-27: the Hornet's HSI time page only relabelled itself - the UFD clock does not read it)
     'Other': ufc_page('F22UFCPageOther', [('LOAD', ufc_page_event(LOAD_PAGE)), ('F22AtLineLabel.Output', ufc_page_event(AT_PAGE)),
-                                          ('ADF2', ufc_page_event(16))]),
+                                          ('ADF2', ufc_page_event(16)), ('REFUEL', ufc_page_event(REFUEL_PAGE))]),
     # (STPT: no page since 2026-11-27 - the Hornet's waypoint page only relabelled itself and MRK cleared the digits;
     # Aerofly sequences the route by itself)
 }
-# the codes (9900 FAIL, 9999 COND: failures_f22) on the OTHR page too - digits, MRK (2026-11-27: to reach the
-# empty page another page had to be cleared away first); the empty page still takes them
+# (the failure codes 9900 / 9999 on OTHR and the empty page: gone in 1.0 - FAIL is always in the MFD menu). MRK on OTHR
+# still clears the scratchpad: the enter list reaches OTHR's index (shorter, a demultiplexer past its end would run
+# some other page's entry)
 enter_events = D['UpFrontEnterEvent'].get('Events').split()
-enter_events += ['ScratchPad.Clear'] * (ICP_PAGES['Other'] - len(enter_events)) + ['F22FailCodeEnter.Trigger']
+enter_events += ['ScratchPad.Clear'] * (ICP_PAGES['Other'] + 1 - len(enter_events))
 setv(D['UpFrontEnterEvent'], 'Events', ' %s ' % ' '.join(enter_events))
 for key, page in ICP_PAGES.items():
     obj(dyn, 'input_event', 'ICPKey' + key, anchor, Message='ICP.' + key, Events=' %s ' % ufc_page_event(page))
@@ -1167,9 +1317,19 @@ obj(dyn, 'integral_clamped', 'FuelUsed', anchor, Input='FuelFlowTotal.Output', R
 use = 'FuelUsed.Output'
 for group in ('Transfer', 'Wing', 'Feed'):
     raw = {side: '%s%sFuelTank.Output' % (side, group) for side in ('Left', 'Right')}
+    obj(dyn, 'linear', use.replace('.Output', 'Half'), anchor, Input=use, Scaling=0.5)
+    # (1.0 stage 1, 2026-12-07) what one side lacks of its half is taken from the other side of the group: split
+    # half and half alone, the right feed tank (loaded 2340 lb against 2990) ran dry first and its engine stopped with
+    # fuel left in the left one (DATA page video) - the real system transfers and cross-feeds
     for side in ('Left', 'Right'):
-        obj(dyn, 'mixlinear', 'FuelLeft%s%s' % (side, group), anchor, Input0=raw[side], Input1=use, Weight0=1.0,
-            Weight1=-0.5)
+        obj(dyn, 'mixlinear', 'FuelShort%s%s' % (side, group), anchor, Input0=use, Input1=raw[side], Weight0=0.5,
+            Weight1=-1.0)
+        obj(dyn, 'maximum', 'FuelLacking%s%s' % (side, group), anchor, Inputs=' FuelShort%s%s.Output 0.0 ' % (side, group))
+    for side, other in (('Left', 'Right'), ('Right', 'Left')):
+        obj(dyn, 'sum', 'FuelTaken%s%s' % (side, group), anchor,
+            Inputs=' %s FuelLacking%s%s.Output ' % (use.replace('.Output', 'Half.Output'), other, group))
+        obj(dyn, 'mixlinear', 'FuelLeft%s%s' % (side, group), anchor, Input0=raw[side],
+            Input1='FuelTaken%s%s.Output' % (side, group), Weight0=1.0, Weight1=-1.0)
         obj(dyn, 'maximum', 'FuelRemaining%s%s' % (side, group), anchor,
             Inputs=' FuelLeft%s%s.Output 0.0 ' % (side, group))
         setv(D['%s%sTank' % (side, group)], 'Input', 'FuelRemaining%s%s.Output' % (side, group))
@@ -1191,8 +1351,12 @@ obj(dyn, 'maximum', 'FuelLoadStepSize', anchor, Inputs=' FuelLoadStep.Output Fue
 obj(dyn, 'logic_greater', 'FuelLoadChanged', anchor, Input0='FuelLoadStepSize.Output', Input1='5.0')
 obj(dyn, 'event_edge_rising', 'FuelLoadChangedReset', anchor, Input='FuelLoadChanged.Output',
     Events=' FuelUsed.Reset ', Value=1.0, Threshold=0.5)
+# cross-feed (1.0, 2026-12-07): each engine runs while either feed tank holds fuel - with its own tank only, the
+# right engine still stopped first at low fuel (in game, after the carry-over above: the right feed tank, loaded
+# lighter, empties first however the count is shared)
+obj(dyn, 'sum', 'F22FeedTotal', anchor, Inputs=' LeftFeedTank.Output RightFeedTank.Output ')
 for k, side in ((1, 'Left'), (2, 'Right')):
-    obj(dyn, 'logic_greater', 'Engine%dFuelFed' % k, anchor, Input0='%sFeedTank.Output' % side, Input1='0.5')
+    obj(dyn, 'logic_greater', 'Engine%dFuelFed' % k, anchor, Input0='F22FeedTotal.Output', Input1='0.5')
     obj(dyn, 'logic_and', 'Engine%dRunWithFuel' % k, anchor,
         Inputs=' %s Engine%dFuelFed.Output ' % (D['Engine%d' % k].get('InputRun').strip(), k))
     setv(D['Engine%d' % k], 'InputRun', 'Engine%dRunWithFuel.Output' % k)
@@ -1287,7 +1451,8 @@ import stores_f22 as S          # layout constants (numpy-free at import)
 # The load: F22CombatLoad (6 AIM-120C + 2 AIM-9X in the bays) and F22FerryTanks (two 600 gal tanks on their wing
 # pylons). Until 0.9.1 the livery's add-ons set them; 0.9.2: picked on the ground from the SMS page (loads_f22)
 import loads_f22
-loads_f22.base(obj, dyn, anchor, ufc_label)
+import stations_f22             # (1.0, stage 4: four wing stations - the load, presets CLEAN .. MAX, per station on SMS LOAD)
+stations_f22.base(obj, dyn, anchor, ufc_label)
 obj(dyn, 'logic_invert', 'F22CombatHidden', anchor, Input='F22CombatLoad.Output')
 # weapon bays: the BAY page of the MFDs (or a Weapons.Bay* message) toggles each bay's door command; ALL opens every
 # bay if all are shut, else shuts them. Door servos 0 shut .. 1 open (the side bays swing the AIM-9 trapeze out with
@@ -1305,7 +1470,9 @@ for bay in BAYS:
     # (the door is held where it stands without power - failures_f22 freezes it on DC ESS as on hydraulics. Until
     # 2026-11-25 power multiplied the command: the bus dropping for a moment as each generator came on line at engine
     # start shut the doors part way)
-    obj(dyn, 'linear', 'F22Bay%sDemand' % bay, anchor, Input='F22Bay%sWant.Output' % bay)
+    # (1.0, failures_f22 BAY DOOR: the picked bay's door held open once open - F22BayStuck<bay>)
+    obj(dyn, 'maximum', 'F22Bay%sWantOrStuck' % bay, anchor, Inputs=' F22Bay%sWant.Output F22BayStuck%s.Output ' % (bay, bay))
+    obj(dyn, 'linear', 'F22Bay%sDemand' % bay, anchor, Input='F22Bay%sWantOrStuck.Output' % bay)
     obj(dyn, 'servoclassic', 'F22Bay' + bay, anchor, Input='F22Bay%sDemand.Output' % bay, Speed=1.0, P0=0.0, P1=1.0,
         P2=0.0, P3=0.0, Position=0.0)
     # page status: 0 CLSD, 1 MOVE, 2 OPEN
@@ -1323,6 +1490,16 @@ obj(dyn, 'event_value', 'F22BayAllToggle', anchor, Input='F22BayAllCommand.Outpu
     Events=' F22BayAllTarget.Set F22BayAllApply.Trigger ')
 obj(dyn, 'input_event', 'F22BayAllMessage', anchor, Message='Weapons.BayAll', Events=' F22BayAllToggle.Trigger ')
 obj(dyn, 'logic_or', 'F22BayOpen', anchor, Inputs=' %s ' % ' '.join('F22Bay%sUnlocked.Output' % b for b in BAYS))
+# (1.0, with the BAY DOOR failure) an open bay has drag: the cavity and its doors in the airflow, by the door's opening.
+# CdA estimates (the F-22's are not public): the main bay 0.20 m2, a side bay 0.06 m2 - against the clean aircraft's
+# ~1.5 m2 a main bay open ~13 % more drag. At the bay's missiles' middle
+import weapons_f22 as _W
+BAY_CDA = {'Center': 0.20, 'Left': 0.06, 'Right': 0.06}
+for bay in BAYS:
+    cs = [m_['centre'] for m_ in _W.missiles() if m_.get('bay') == bay]
+    at_ = [sum(c_[i] for c_ in cs) / len(cs) for i in range(3)]
+    obj(dyn, 'airbrake', 'F22BayDrag' + bay, anchor, Body='Fuselage', R0=('tmvector3d', ' %.3f %.3f %.3f ' % tuple(at_)),
+        X0=('tmvector3d', ' 1.0 0.0 0.0 '), Area=BAY_CDA[bay], Cd=1.0, Control='F22Bay%s.Output' % bay)
 # missile release (0.9.2, weapons_f22): select on the SMS page, MASTER ARM, REL / the Strobe key
 import weapons_f22
 weapons_f22.base(obj, dyn, anchor)
@@ -1339,26 +1516,34 @@ obj(dyn, 'product', 'F22AARLight', anchor, Inputs=' F22AARLightKnob.Output F22AA
 # ferry tanks: their fuel is drawn first (the internal fuel waits). Each tank: 1814 kg (600 US gal). The F/A-18 FUEL
 # page and total fuel show them as its outer wing tanks. Jettison (2026-11-13): breakage_f22.tank_release / tank_addon
 # - an ejector rack breaks the tank's jointlinear and the tank flies free (October: an unlocked joint only slid it)
-obj(dyn, 'linear', 'F22TanksAttached', anchor, Input='F22FerryTanks.Output')
-obj(dyn, 'product', 'F22TanksFlow', anchor, Inputs=' FuelFlowTotal.Output F22TanksAttached.Output ')
+# (1.0: up to four tanks - F22TanksAttached = any hangs, F22FerryFull their fuel - stations_f22.release / .fuel, called
+# from breakage_f22 below, which also give each tank its share and set the donor's four external tanks)
+# (1.0, failures_f22 EXT FUEL: the tanks stop feeding - their fuel stays, the internal tanks give it all)
+obj(dyn, 'product', 'F22TanksFlow', anchor, Inputs=' FuelFlowTotal.Output F22TanksAttached.Output F22FailNotExtFuel.Output ')
 obj(dyn, 'integral_clamped', 'F22TanksBurntRaw', anchor, Input='F22TanksFlow.Output', Range=' 0.0 100000.0 ', Value=0.0)
-obj(dyn, 'minimum', 'F22TanksBurnt', anchor, Inputs=' F22TanksBurntRaw.Output %.1f ' % (2 * S.TANK_FUEL))
-obj(dyn, 'mixlinear', 'F22TanksLeft', anchor, Input0='F22TanksBurnt.Output', Input1='F22TanksAttached.Output',
-    Weight0=-1.0, Weight1=2 * S.TANK_FUEL)
-obj(dyn, 'product', 'F22TankFuelEach', anchor, Inputs=' F22TanksLeft.Output F22TanksAttached.Output 0.5 ')
+obj(dyn, 'minimum', 'F22TanksBurnt', anchor, Inputs=' F22TanksBurntRaw.Output F22FerryFull.Output ')
+obj(dyn, 'mixlinear', 'F22TanksLeft', anchor, Input0='F22TanksBurnt.Output', Input1='F22FerryFull.Output',
+    Weight0=-1.0, Weight1=1.0)
 by_name = {o.name: o for o in dyn.children}          # (obj() does not enter D)
 setv(by_name['FuelLoadChangedReset'], 'Events', ' FuelUsed.Reset F22TanksBurntRaw.Reset ')
-for side in ('Left', 'Right'):
-    setv(D['%sOuterExternalTankAttached' % side], 'Input', 'F22TanksAttached.Output')
-    setv(D['%sOuterExternalTankFuel' % side], 'Input', 'F22TankFuelEach.Output')
 # the internal tanks give only what the ferry tanks did not (the fuel burn section's FuelUsed counts all of it)
 obj(dyn, 'mixlinear', 'F22InternalUsed', by_name['FuelLeftLeftTransfer'], Input0='FuelUsed.Output',
     Input1='F22TanksBurnt.Output', Weight0=1.0, Weight1=-1.0)
+# the first stage's every reader of the total (1.0 fix, 2026-12-11: the old patch looked for the stage as it was before
+# the 2026-12-07 cross-feed rework and since found only FuelUsedBeyondTransfer - with tanks hanging, the transfer tanks
+# shown went down with the tanks' fuel too, the totals and the low-fuel / bingo cautions early; seen as the EXT FUEL
+# failure's RST left the transfer tank draining). Asserted, so a rework of the stage cannot slip past it again
+_stage1 = {'FuelUsedHalf', 'FuelShortLeftTransfer', 'FuelShortRightTransfer', 'FuelUsedBeyondTransfer'}
+_patched = set()
 for o in dyn.children:
-    if o.name.startswith('FuelLeft') and o.get('Input1') == 'FuelUsed.Output':
-        o.set('Input1', 'F22InternalUsed.Output')
-    if o.name == 'FuelUsedBeyondTransfer':
-        o.set('Input0', 'F22InternalUsed.Output')
+    if o.name in _stage1:
+        for f in ('Input', 'Input0'):
+            if o.get(f) == 'FuelUsed.Output':
+                o.set(f, 'F22InternalUsed.Output')
+                _patched.add(o.name)
+assert _patched == _stage1, sorted(_stage1 - _patched)
+assert not [o.name for o in dyn.children if o.name.startswith(('FuelShort', 'FuelTaken', 'FuelLeft', 'FuelUsedBeyond'))
+            and 'FuelUsed.Output' in (o.get('Input') or '', o.get('Input0') or '', o.get('Input1') or '', o.get('Inputs') or '')]
 anchor = ufc
 
 # ---------------------------------------------------------------------------------------------- landing / taxi lights
@@ -2022,8 +2207,9 @@ GEAR_LAMPS = {'GearNose': 'F22GearIndicatorColor', 'GearLeft': 'F22GearIndicator
               'GearRight': 'F22GearIndicatorColor', 'BattLamp': 'F22CautionIndicatorColor'}
 LAMP_SWITCH = {'Formation': 'FormationLightScaled', 'Landing': 'GfxLandingLight', 'Taxi': 'GfxTaxiLight',
                'GearHandle': 'GfxGearHandleLight', 'NavRed': 'NavLights', 'NavGreen': 'NavLights'}
-# (GearHandle: 900, the annunciators' scale, burnt the wheel out to a pink blob - 2026-11-17: far too bright)
-LAMP_GAIN = {'Formation': 1.0, 'Landing': 6.0, 'Taxi': 6.0, 'GearHandle': 1.5, 'NavRed': 0.6, 'NavGreen': 0.6}   # (3.0 burnt the lens out to white-cyan / white-yellow, 1.2 still orange / turquoise: 2026-11-22)
+# (GearHandle: 900, the annunciators' scale, burnt the wheel out to a pink blob - 2026-11-17: far too bright; 1.5 on a
+# flat lens still an orange blob at night - 1.0: 1.2, deeper red, over the wheel's light map, ac _gear_handle_glow)
+LAMP_GAIN = {'Formation': 1.0, 'Landing': 6.0, 'Taxi': 6.0, 'GearHandle': 1.2, 'NavRed': 0.6, 'NavGreen': 0.6}   # (3.0 burnt the lens out to white-cyan / white-yellow, 1.2 still orange / turquoise: 2026-11-22)
 # ('__K<body>' / '__B<body>': a lamp on a breakable part, kept on the fuselage / flying with the body - the swap is
 # breakage_f22.damage_graphics')
 lamp_keys = sorted({re.split('__[KB]', p.split('__L')[-1] if '__L' in p else p[2:])[0] for p in list(parts) + list(anim)
@@ -2066,15 +2252,49 @@ for n in G:
 # cockpit-lighting command (Controls.Lighting.*) sets the same knobs. Flood since 2026-10-22: baked lamp light on the
 # side consoles only (ac BAKE_FLOOD) at the F/A-18's strength - its flood colours are 2.9 / 2.3 / 1.4 (orange) and
 # 0 / 1.4 / 1.4 (blue); ours (0.28 0.38 0.3) lit nearly nothing at full FLOOD (in a test)
-for src, name, col in (('FloodLightBrightness', 'CockpitFlood', (1.9, 2.5, 2.0)),
-                       ('ConsoleBrightness', 'ConsoleLettering', (0.5, 1.6, 0.6)),
-                       ('PanelLightBrightness', 'PanelLettering', (0.5, 1.6, 0.6))):
-    g('graphics_input', 'Gfx' + name, InputID=('uint32', published(src)))
-    g('graphics_color', name + 'Color', Input='Gfx%s.Output' % name, Color=('tmvector3d', ' %s ' % fmt(col)))
+# (1.0, 2026-12-10, the user's plan #119) DAY / NIGHT: the panel's DAY/NIGHT toggle (DCS DAY_NIGHT_PNT, arg 718 - the
+# F/A-18's HUD day / night switch, 0 = DAY) lights the lettering white by day, NVIS green at night - and only that
+# (the user, in game: the HUD's own brightness stays on its BRT wheel, the donor's NIGHT dimming to 0.3 is gone). A colour cannot follow an input in the game's graphics (0b probe 2026-12-07: a multiplexer of two
+# colours is not linked), so every lettering mask is in two channels of the lighting map (ac LETTERING_CHANNELS):
+# 1 green x knob x NIGHT, 2 white x knob x DAY. The knob is the object's: CONSOLE for the side consoles (part
+# P_Consoles and the console knobs and switches - centre below the front panel's lower edge, z < 0.70, out to the
+# sides), INST PNL for the rest. Flood (channel 0) stays one greenish white
+LETTER_GREEN, LETTER_WHITE = (0.5, 1.6, 0.6), (1.3, 1.3, 1.3)
+setv(dyn_node('HUDBrightnessDayNightFactor'), 'Map', ' (0.0 1.0) (1.0 1.0) ')
+obj(dyn, 'linear_interpolation', 'F22LightingDay', anchor, Input='HUDDayNightSwitch.Output', Map=' (0.0 1.0) (1.0 0.0) ')
+obj(dyn, 'linear_interpolation', 'F22LightingNight', anchor, Input='HUDDayNightSwitch.Output', Map=' (0.0 0.0) (1.0 1.0) ')
+g('graphics_input', 'GfxCockpitFlood', InputID=('uint32', published('FloodLightBrightness')))
+g('graphics_color', 'CockpitFloodColor', Input='GfxCockpitFlood.Output', Color=('tmvector3d', ' 1.9 2.5 2.0 '))
+for grp, src in (('Console', 'ConsoleBrightness'), ('Panel', 'PanelLightBrightness')):
+    for mode, col in (('Night', LETTER_GREEN), ('Day', LETTER_WHITE)):
+        obj(dyn, 'product', 'F22%sLettering%s' % (grp, mode), anchor, Inputs=' %s.Output F22Lighting%s.Output ' % (src, mode))
+        g('graphics_input', 'Gfx%sLettering%s' % (grp, mode), InputID=('uint32', published('F22%sLettering%s' % (grp, mode))))
+        g('graphics_color', '%sLettering%sColor' % (grp, mode), Input='Gfx%sLettering%s.Output' % (grp, mode),
+          Color=('tmvector3d', ' %s ' % fmt(col)))
+_knob_boxes = {d['part']: d['box'] for lst in (getattr(C, 'KNOB_PARTS', []), getattr(C, 'SWITCH_PARTS', []))
+               for d in lst if 'box' in d and 'part' in d}
+
+
+def _on_console(name):
+    """A graphics object of the side consoles (its lettering on the CONSOLE knob)."""
+    if name == 'P_Consoles':
+        return True
+    box = _knob_boxes.get(name) or (parts.get(name, {}).get('bbox') if name.startswith('A_') else None)
+    if not box:
+        return False
+    c = [(a + b) / 2 for a, b in zip(*box)]
+    return c[2] < 0.70 and abs(c[1]) > 0.25
+
+
+lit_console = []
 for n in G:
     if n.type == 'rigidbodygraphics' and (n.name == 'Fuselage' or n.name.startswith(('A_', 'K_', 'P_'))) and '__L' not in n.name:
-        for k, name in enumerate(('CockpitFlood', 'ConsoleLettering', 'PanelLettering')):
+        grp = 'Console' if _on_console(n.name) else 'Panel'
+        if grp == 'Console':
+            lit_console.append(n.name)
+        for k, name in enumerate(('CockpitFlood', grp + 'LetteringNight', grp + 'LetteringDay')):
             n.children.append(tmd.Node('string8', 'InputIllumination%d' % k, name + 'Color.Output'))
+print('cockpit lettering on the CONSOLE knob: %d objects (%s)' % (len(lit_console), ' '.join(sorted(lit_console))))
 # the panel's MFD knob dims all the MFDs (the Hornet's DDIs and MPCD each had their own; their bezel knobs are not
 # clickable on the F-22)
 for name, own in (('DDIRightBrightness', 'RightMFDBrightness'), ('DDILowerBrightness', 'LowerMFDBrightness'),
@@ -2423,6 +2643,58 @@ obj(snd, 'soundinput', 'F22BuffetIn', InputID=('uint32', published('F22Buffet'))
 obj(snd, 'soundmultiply', 'F22BuffetVolume', Input0='F22BuffetIn.Output', Input1='0.6')
 # pitch 2.5: the file's 22-90 Hz could not be heard in the first test (small speakers do not reach that low, not confirmed), now about 55-225 Hz
 cockpit_loop('F22BuffetSound', 'F22BuffetVolume.Output', '2.5', 'buffet.wav')
+# g-load sounds (1.0 stage 5, make_gload_sounds.py; the levels in gload_mix_f22.py, against the cockpit): breathing in the
+# mask from ~2.5 g, quicker from ~5 g; the anti-g suit filling as a pull starts (over 2 g) and venting as g falls; the
+# cockpit rattling in buffet, light from its onset, dense and deep over it
+import gload_mix_f22 as GM
+obj(dyn, 'linear', 'F22GLoadRaw', anchor, Input='Accelerometer.Acceleration', Scaling=1.0 / 9.81)
+# smoothed first: the buffet shake (shake_f22) puts 0.1-0.5 g at 5-14 Hz on the accelerometer - unsmoothed, its rate
+# would hiss the suit through every buffet
+obj(dyn, 'first_order_low_pass', 'F22GLoad', anchor, Input='F22GLoadRaw.Output', TimeConstant=float(GM.G_SMOOTH_S))
+# the anti-g valve (ATAGS): suit pressure set by g over GSUIT_FROM_G (in g units), the valve regulating it with a dead
+# band - air flows only while the pressure is more than SUIT_DEADBAND off its g, filling / venting at SUIT_FILL_K a
+# second. So a steady pull holds the suit full and silent, small g changes make no air, a reversal vents a little and
+# refills (the rate of g did: every wobble hissed, in-game 2026-12-10)
+obj(dyn, 'mixlinear', 'F22SuitTargetRaw', anchor, Input0='F22GLoad.Output', Input1='1.0', Weight0=1.0, Weight1=-GM.GSUIT_FROM_G)
+obj(dyn, 'maximum', 'F22SuitTarget', anchor, Inputs=' F22SuitTargetRaw.Output 0.0 ')
+obj(dyn, 'mixlinear', 'F22SuitErr', anchor, Input0='F22SuitTarget.Output', Input1='F22SuitP.Output', Weight0=1.0, Weight1=-1.0)
+obj(dyn, 'mixlinear', 'F22SuitErrUp0', anchor, Input0='F22SuitErr.Output', Input1='1.0', Weight0=1.0, Weight1=-GM.SUIT_DEADBAND)
+obj(dyn, 'maximum', 'F22SuitErrUp', anchor, Inputs=' F22SuitErrUp0.Output 0.0 ')
+obj(dyn, 'mixlinear', 'F22SuitErrDn0', anchor, Input0='F22SuitErr.Output', Input1='1.0', Weight0=-1.0, Weight1=-GM.SUIT_DEADBAND)
+obj(dyn, 'maximum', 'F22SuitErrDn', anchor, Inputs=' F22SuitErrDn0.Output 0.0 ')
+obj(dyn, 'mixlinear', 'F22SuitFlow', anchor, Input0='F22SuitErrUp.Output', Input1='F22SuitErrDn.Output',
+    Weight0=GM.SUIT_FILL_K, Weight1=-GM.SUIT_FILL_K)                 # g a second: + filling, - venting
+obj(dyn, 'integral_clamped', 'F22SuitP', anchor, Input='F22SuitFlow.Output', Range=' 0.0 20.0 ', Value=0.0)
+obj(dyn, 'maximum', 'F22GRise', anchor, Inputs=' F22SuitFlow.Output 0.0 ')
+obj(dyn, 'linear', 'F22GFallNeg', anchor, Input='F22SuitFlow.Output', Scaling=-1.0)
+obj(dyn, 'maximum', 'F22GFall', anchor, Inputs=' F22GFallNeg.Output 0.0 ')
+gmap = lambda pts: ' %s ' % ' '.join('(%.2f %.2f)' % p for p in pts)
+for tag, src in (('In', 'F22GRise'), ('Out', 'F22GFall')):
+    obj(dyn, 'linear_interpolation', 'F22GSuit%sShare' % tag, anchor, Input=src + '.Output', Map=gmap(GM.GSUIT_RATE))
+    level = 'F22GSuit%sShare' % tag
+    obj(dyn, 'first_order_low_pass', 'F22GSuit%s' % tag, anchor, Input=level + '.Output',
+        TimeConstant=float(GM.LEVEL_LAG_S))
+    obj(snd, 'soundinput', 'F22GSuit%sIn' % tag, InputID=('uint32', published('F22GSuit' + tag)))
+    obj(snd, 'soundmultiply', 'F22GSuit%sVolume' % tag, Input0='F22GSuit%sIn.Output' % tag,
+        Input1='%.4f' % GM.volume('gsuit_' + tag.lower()))
+    cockpit_loop('F22GSuit%sSound' % tag, 'F22GSuit%sVolume.Output' % tag, '1.0', 'gsuit_%s.wav' % tag.lower())
+obj(snd, 'soundinput', 'F22GLoadIn', InputID=('uint32', published('F22GLoad')))
+# the breath through the mask's microphone in the headset stays heard over the engines: louder with their power (the
+# F-15E loops' smoothed N2 and afterburner, engine_sound_f22) - on afterburner the breath band (0.4-1.5 kHz) of the
+# cockpit rose ~11 dB over mid power and buried it (the user's recording, 2026-12-10)
+obj(snd, 'soundmapping', 'F22BreathGainN2', Input='F22SndEngine1N2Lag.Output', Map=gmap(GM.BREATH_GAIN_N2))
+obj(snd, 'soundmapping', 'F22BreathGainAB', Input='F22SndEngine1AfterburnerLag.Output', Map=gmap(GM.BREATH_GAIN_AB))
+obj(snd, 'soundmultiply', 'F22BreathGain', Input0='F22BreathGainN2.Output', Input1='F22BreathGainAB.Output')
+for name, key in (('mask_breath', 'Breath'), ('mask_breath_fast', 'BreathFast')):
+    obj(snd, 'soundmapping', 'F22G%sShare' % key, Input='F22GLoadIn.Output', Map=gmap(GM.BY_G[name]))
+    obj(snd, 'soundmultiply', 'F22G%sLevel' % key, Input0='F22G%sShare.Output' % key, Input1='%.4f' % GM.volume(name))
+    obj(snd, 'soundmultiply', 'F22G%sVolume' % key, Input0='F22G%sLevel.Output' % key, Input1='F22BreathGain.Output')
+    cockpit_loop('F22G%sSound' % key, 'F22G%sVolume.Output' % key, '1.0', name + '.wav')
+obj(snd, 'soundinput', 'F22ShakeBuffetIn', InputID=('uint32', published('F22ShakeBuffet')))     # shake_f22's buffet
+for name, key in (('buffet_light', 'Light'), ('buffet_deep', 'Deep')):     # the buffet's rattle: light from its onset, deep over it
+    obj(snd, 'soundmapping', 'F22Buffet%sShare' % key, Input='F22ShakeBuffetIn.Output', Map=gmap(GM.BY_BUFFET[name]))
+    obj(snd, 'soundmultiply', 'F22Buffet%sVolume' % key, Input0='F22Buffet%sShare.Output' % key, Input1='%.4f' % GM.volume(name))
+    cockpit_loop('F22Buffet%sSound' % key, 'F22Buffet%sVolume.Output' % key, '1.0', name + '.wav')
 # engine sound: the stock F-15E's recordings in place of the F/A-18's (engine_sound_f22.py)
 import engine_sound_f22
 engine_sound_f22.apply(globals())
@@ -2545,23 +2817,31 @@ ICAWS = [('FUEL LOW', 'CautionFuelLow'), ('BINGO', 'BingoFuelReached'), ('JOKER'
          ('ANTISKID', 'AntiSkidOff'), ('BAY OPEN', 'F22BayOpen'),
          ('BRK ACC', 'BrakePressureLow'), ('FCS', 'F22FcsIcaws'), ('PULL UP', 'F22PullUp'), ('OVER G', 'F22OverG'), ('AOA', 'F22AoaHigh'),
          ('GCAS', 'F22GcasActive'), ('A/T', 'F22AtActive'), ('FLCS BIT', 'F22BitRunning'), ('BIT PASS', 'F22BitPassShow'),
-         ('HYD', 'F22HydLow')]     # (one slot for either system: an eighth row would fall below the left UFD, y 630)
+         ('HYD', 'F22HydLow'), ('REFUEL', 'F22RefuelOn')]     # (HYD: one slot for either system: an eighth row would fall below the left UFD, y 630)
 # failures (FAIL page, failures_f22.py, 2026-11-09): their logic, and their ICAWS lines
 failures_f22.dynamics(globals())
+import shake_f22
+shake_f22.apply(globals())          # buffet shake: airframe load + the pilot's head on its own body (1.0 stage 5)
 # the MFD menu in groups (2026-11-27; the links had stayed on the Hornet's keys): top, left to right = navigation
-# and flying (HSI, SA, ADI, HUD, APPR); right column, top down = the aircraft's systems (ENG, FUEL, FCS, SYS, FAIL -
-# the hidden one); left column = the mission (SMS, STAT, FPAS, CHKLST); bottom: MENU in the middle, AUTO right of it
-# (right MFD only). Element k = key: 0-4 bottom left to right, 5-9 left top down, 10-14 right top down, 15-19 top
+# and flying (HSI, FAIL, ADI, HUD, APPR); right column, top down = the aircraft's systems (ENG, FUEL, FCS, SYS); left
+# column = the mission (SMS, STAT, FPAS, CHKLST); bottom: MENU in the middle, AUTO right of it (left, right and lower
+# MFD). Element k = key: 0-4 bottom left to right, 5-9 left top down, 10-14 right top down, 15-19 top.
+# 1.0 (2026-12-07, agreed): SA - a compass with nothing on it - leaves the menu (still linked from HSI); FAIL takes its
+# key and shows always (the 9900 / 9999 ICP codes are gone since 2026-12-10)
 MENU_ORDER = {0: None, 1: None, 2: 'SupportMenuLabel', 3: 'F22MfdAutoButton', 4: None,
               5: 'F22BayPageLink', 6: 'F22StatPageLink', 7: 'FlightPerformanceAdvisorySystemPageLink',
               8: 'ChecklistPageLink', 9: None,
               10: 'EnginePageLink', 11: 'FuelPageLink', 12: 'FlightControlSystemLabel', 13: 'F22TvcPageLink',
-              14: 'F22FailPageLink',
-              15: 'HorizontalSituationPageLink', 16: 'SituationAwarenessPageLink', 17: 'AttitudeIndicatorPageLink',
+              14: None,
+              15: 'HorizontalSituationPageLink', 16: 'F22FailPageLink', 17: 'AttitudeIndicatorPageLink',
               18: 'HUDPageLink', 19: 'F22ApprPageLink'}
 for prefix in ('LeftMFD', 'RightMFD', 'MPCD', 'LowerMFD'):
     for page in (D[prefix + 'TacticalMenuPage'], D[prefix + 'SupportMenuPage']):
         old_els = {e.name: e for e in page.find('Elements').children if e.name != 'Blank'}
+        old_els.pop('SituationAwarenessPageLink', None)
+        auto = next((n for n in old_els if n.startswith('F22MfdAutoButton')), None)    # (one per MFD: L / R / B)
+        if auto:
+            old_els['F22MfdAutoButton'] = old_els.pop(auto)
         new_els = [old_els.pop(MENU_ORDER[k]) if MENU_ORDER[k] in old_els else
                    tmd.Node('text_menu_basic_page_element', 'Blank', leaf=False) for k in range(20)]
         assert not old_els, (prefix, sorted(old_els))           # every link placed
@@ -2572,7 +2852,7 @@ ICAWS += failures_f22.ICAWS
 # CAS.MasterCaution); the advisories (speed brake, flaps, parking brake) stay steady. The generators join the CAS
 # cautions (the Hornet's CAS had no GEN message: switching a generator off raised nothing)
 ADVISORIES = ('F22SpeedBrakeOut', 'F22FlapsAlt', 'ParkingBrakeSet', 'F22BayOpen', 'F22PullUp', 'F22AoaHigh', 'F22GcasActive', 'F22AtActive',
-              'F22BitRunning', 'F22BitPassShow', 'F22JokerReached')
+              'F22BitRunning', 'F22BitPassShow', 'F22JokerReached', 'F22RefuelOn')
 # BIT PASS on the ground only (in the air it stayed lit the whole flight, 2026-11-06: clutter); FCS: the Hornet's
 # aileron-off caution or the direct mode (tvc_f22: the laws are bypassed)
 # ... and until the ICAWS reset (left button under the left UFD, as a caution's acknowledge; 2026-11-07: it stayed
@@ -2611,7 +2891,7 @@ g('graphics_animation_render_list', 'F22Nothing', RenderList='  ')
 UFD_RED = (1.0, 0.2, 0.15, 1.0)
 ICAWS_WARN = ('F22PullUp', 'F22OverG', 'F22Overspeed', 'F22HydLow', 'F22FcsIcaws') + failures_f22.ICAWS_WARN
 ICAWS_STATE = ('ParkingBrakeSet', 'F22SpeedBrakeOut', 'F22FlapsAlt', 'F22BayOpen', 'F22GcasActive', 'F22AtActive',
-               'F22BitRunning', 'F22BitPassShow', 'F22JokerReached')
+               'F22BitRunning', 'F22BitPassShow', 'F22JokerReached', 'F22RefuelOn')
 icaws_text = dict((c, t) for t, c in ICAWS)
 icaws_order = list(ICAWS_WARN) + [c for _, c in ICAWS if c not in ICAWS_WARN and c not in ICAWS_STATE] + list(ICAWS_STATE)
 assert sorted(icaws_order) == sorted(c for _, c in ICAWS)
@@ -2822,63 +3102,129 @@ def page_title(text):
     return label(text, (int(500 - len(text) * TITLE_FONT * 0.45), 905), TITLE_FONT)
 
 
-for name, texts in (('F22BayStateText', ('CLSD', 'MOVE', 'OPEN')), ('F22TanksText', ('NONE', '1 X 600 GAL', '2 X 600 GAL'))):
-    for t in texts:
-        ufc_label(t)
-for bay in BAYS:
-    obj(dyn, 'multiplexer_text', 'F22Bay%sStateText' % bay, anchor, InputSelect='F22Bay%sState.Output' % bay,
-        Inputs=' %s ' % ' '.join(ufc_label(t) for t in ('CLSD', 'MOVE', 'OPEN')))
-# (0.9.2) what is still in each bay: the main bay counts its AIM-120C, a side bay shows its AIM-9X while it hangs
-obj(dyn, 'multiplexer_text', 'F22BayCenterLoadText', anchor, InputSelect='F22WpnCount120.Output',
-    Inputs=' %s ' % ' '.join(ufc_label(t) for t in ['EMPTY'] + ['%d AIM-120C' % n for n in range(1, 7)]))
-for bay, m_ in (('Left', 7), ('Right', 8)):
-    obj(dyn, 'multiplexer_text', 'F22Bay%sLoadText' % bay, anchor, InputSelect='F22Msl%dHeld.Output' % m_,
-        Inputs=' %s %s ' % (ufc_label('EMPTY'), ufc_label('AIM-9X')))
 # the release status (weapons_f22 F22WpnStatus): MASTER ARM off / on the ground / a launch running / the selected kind
 # gone / ready
 obj(dyn, 'multiplexer_text', 'F22WpnStatusText', anchor, InputSelect='F22WpnStatus.Output',
     Inputs=' %s ' % ' '.join(ufc_label(t) for t in ('SAFE', 'GND', 'LAUNCH', 'EMPTY', 'READY')))
-# tanks still on: the load's two less the jettisoned / lost ones (breakage_f22.tank_release)
-obj(dyn, 'sum', 'F22TanksOnCount', anchor, Inputs=' F22TankOnLeft.Output F22TankOnRight.Output ')
-obj(dyn, 'product', 'F22TanksHanging', anchor, Inputs=' F22TanksOnCount.Output F22FerryTanks.Output ')
-obj(dyn, 'multiplexer_text', 'F22TanksText', anchor, InputSelect='F22TanksHanging.Output',
-    Inputs=' %s ' % ' '.join(ufc_label(t) for t in ('NONE', '1 X 600 GAL', '2 X 600 GAL')))
 bay_font = dict(UFD_FONT, FontSize=BAY_FONT, Stride=BAY_FONT * 0.9)
-bay_items = [page_title('SMS')]
-for row, (bay, short) in enumerate((('Left', 'LFT'), ('Center', 'CTR'), ('Right', 'RGT'))):
-    y = 840 - 50 * row
-    bay_items += [label(short, (110, y), BAY_FONT),
-                  place_copy('UpFrontControllerLine0', 'F22BayPage%sLoad' % bay,
-                             Input=text_out('Bay%sLoad' % bay, 'F22Bay%sLoadText.Output' % bay), Position=' 330 %d ' % y,
-                             Length='10', **bay_font),
-                  place_copy('UpFrontControllerLine0', 'F22BayPage%sState' % bay,
-                             Input=text_out('Bay%sState' % bay, 'F22Bay%sStateText.Output' % bay),
-                             Position=' 720 %d ' % y, Length='4', **bay_font)]
-bay_items += [label('STATUS', (110, 690), BAY_FONT),
+# (1.0, stage 4: the mock-up of 2026-12-08) the SMS page: the front view on top (mfd_symbols: the stations under the
+# top keys, the fuselage with its bays below), under it the counts, the release status, the load and the mode's note
+# (amber). No title: the top keys' labels take that row (LOAD: the bays' 6+2 in the middle)
+_cw = BAY_FONT * 0.9
+_x0 = int(512 - 22 * _cw / 2)                       # '120 14   9X 2   TANK 4'
+bay_items = [label('120', (_x0, 450), BAY_FONT),
+             number_of('F22WpnCount120.Output', 'SmsCnt120', (int(_x0 + 4 * _cw), 450), n=2, font=bay_font),
+             label('9X', (int(_x0 + 9 * _cw), 450), BAY_FONT),
+             number_of('F22WpnCount9x.Output', 'SmsCnt9x', (int(_x0 + 12 * _cw), 450), n=1, font=bay_font),
+             label('TANK', (int(_x0 + 16 * _cw), 450), BAY_FONT),
+             number_of('F22TanksOnCount.Output', 'SmsCntTank', (int(_x0 + 21 * _cw), 450), n=1, font=bay_font)]
+_x1 = int(512 - 13 * _cw / 2)
+bay_items += [label('STATUS', (_x1, 395), BAY_FONT),
               place_copy('UpFrontControllerLine0', 'F22BayPageStatus', Input=text_out('WpnStatus', 'F22WpnStatusText.Output'),
-                         Position=' 330 690 ', Length='6', **bay_font)]
-bay_items += [label('TANKS', (110, 640), BAY_FONT),
-              place_copy('UpFrontControllerLine0', 'F22BayPageTanks', Input=text_out('Tanks', 'F22TanksText.Output'),
-                         Position=' 330 640 ', Length='11', **bay_font)]
-bay_items += [label('LOAD', (110, 590), BAY_FONT),           # the load picked on the ground (key 12 LOAD, loads_f22)
+                         Position=' %d 395 ' % int(_x1 + 7 * _cw), Length='6', **bay_font)]
+_x2 = int(512 - 11 * _cw / 2)
+bay_items += [label('LOAD', (_x2, 340), BAY_FONT),           # the preset set (ICP LOAD) or CUSTOM (SMS LOAD)
               place_copy('UpFrontControllerLine0', 'F22BayPageLoad', Input=text_out('LoadName', 'F22LoadText.Output'),
-                         Position=' 330 590 ', Length='6', **bay_font)]
-# the aircraft from above under the table (block G, 2026-11-22, after the AOA F-22's stores page; mfd_symbols): the
-# outline, each bay with its doors (closed / moving / open: solid, dashed, doors folded out) and its missiles, the
-# ferry tanks on their pylons - sprites from the display2 atlas, drawn before the text
-SIL_POS = (300, 80)
+                         Position=' %d 340 ' % int(_x2 + 5 * _cw), Length='6', **bay_font)]
+# the mode's note (the mock-up's words): LOAD only on the ground with the parking brake, JETT only in the air, the
+# AIM-120C on a tank pylon's sides held while its tank hangs
+for st in stations_f22.ST:
+    obj(dyn, 'product', 'F22Inhb' + st, anchor, Inputs=' F22Fit%sIs3.Output F22TankOn%s.Output ' % (st, st))
+obj(dyn, 'logic_or', 'F22InhbAny', anchor, Inputs=' %s ' % ' '.join('F22Inhb%s.Output' % st for st in stations_f22.ST))
+obj(dyn, 'logic_invert', 'F22SmsNoLoad', anchor, Input='F22LoadAllowed.Output')
+# (1.0, the user 2026-12-10: 'JETT: MASTER ARM' did not say what was wrong nor what to do) two lines, what is wrong
+# and what to do; the JETT page walks the pilot through it: mark the stores, MASTER ARM to ARM, REL (green once ready).
+# Notes by number: 1 LOAD in the air, 2 LOAD on the ground without the parking brake, 3 JETT on the ground, 4 JETT
+# nothing marked, 5 JETT marked at SAFE, 6 JETT ready, 7 an AIM-120 held by its tank (STRS)
+obj(dyn, 'logic_or', 'F22SmsJettMarked', anchor,
+    Inputs=' %s F22JettSelBays.Output ' % ' '.join('F22JettSelTank%s.Output' % st for st in stations_f22.ST))
+obj(dyn, 'logic_invert', 'F22SmsJettNone', anchor, Input='F22SmsJettMarked.Output')
+obj(dyn, 'logic_invert', 'F22SmsArmSafe', anchor, Input='MasterArmSafeSwitch.Output')
+obj(dyn, 'product', 'F22SmsJettAir', anchor, Inputs=' F22SmsModeIs1.Output F22JettAirborne.Output ')
+obj(dyn, 'product', 'F22SmsNote1', anchor, Inputs=' F22SmsModeIs2.Output F22SmsNoLoad.Output F22JettAirborne.Output ')
+obj(dyn, 'product', 'F22SmsNote2', anchor, Inputs=' F22SmsModeIs2.Output F22SmsNoLoad.Output OnGroundSensor.Output 2.0 ')
+obj(dyn, 'product', 'F22SmsNote3', anchor, Inputs=' F22SmsModeIs1.Output OnGroundSensor.Output 3.0 ')
+obj(dyn, 'product', 'F22SmsNote4', anchor, Inputs=' F22SmsJettAir.Output F22SmsJettNone.Output 4.0 ')
+obj(dyn, 'product', 'F22SmsNote5', anchor, Inputs=' F22SmsJettAir.Output F22SmsJettMarked.Output F22SmsArmSafe.Output 5.0 ')
+obj(dyn, 'product', 'F22SmsNote6', anchor,
+    Inputs=' F22SmsJettAir.Output F22SmsJettMarked.Output MasterArmSafeSwitch.Output 6.0 ')
+obj(dyn, 'product', 'F22SmsNote7', anchor, Inputs=' F22SmsModeIs0.Output F22InhbAny.Output 7.0 ')
+obj(dyn, 'sum', 'F22SmsNote', anchor, Inputs=' %s ' % ' '.join('F22SmsNote%d.Output' % k for k in range(1, 8)))
+# (line 1 amber, line 2 amber, the ready line green); None = blank
+_notes = [('LOAD: GROUND ONLY', None, None), ('SET PARKING BRAKE', None, None), ('JETT: AIRBORNE ONLY', None, None),
+          ('SELECT TANK / PYL / BAYS', None, None), ('MASTER ARM SAFE', 'SET ARM, THEN REL', None),
+          (None, None, 'REL TO JETTISON'), ('120 ON TANK PYLON INHB', 'JETT TANK TO USE IT', None)]
+_n = max(len(t) for n_ in _notes for t in n_ if t)
+_centred = lambda t: ufc_label(' ' * ((_n - len(t)) // 2) + t)      # each line centred in the longest one's field
+for col_, (key_, y_, colour_) in enumerate((('Note', 280, mfd_symbols.AMBER), ('Note2', 235, mfd_symbols.AMBER),
+                                            ('NoteGo', 280, mfd_f22.GREEN[:3]))):
+    obj(dyn, 'multiplexer_text', 'F22Sms%sText' % key_, anchor, InputSelect='F22SmsNote.Output',
+        Inputs=' BlankLabel.Output %s ' % ' '.join(_centred(n_[col_]) if n_[col_] else 'BlankLabel.Output' for n_ in _notes))
+    bay_items += [place_copy('UpFrontControllerLine0', 'F22BayPage' + key_, Input=text_out('Sms' + key_, 'F22Sms%sText.Output' % key_),
+                             Position=' %d %d ' % (int(512 - _n * _cw / 2), y_), Length=str(_n), LeftJustified='true',
+                             **dict(bay_font, Color=' %g %g %g 1 ' % tuple(colour_)))]
+# (1.0, failures_f22 HUNG) a station whose jettison was asked for and that still hangs: its own line, any mode
+for i_, st in enumerate(stations_f22.ST):
+    obj(dyn, 'product', 'F22SmsHungSel' + st, anchor, Inputs=' F22HungSeen%s.Output %d.0 ' % (st, i_ + 1))
+obj(dyn, 'sum', 'F22SmsHungSel', anchor, Inputs=' %s ' % ' '.join('F22SmsHungSel%s.Output' % st for st in stations_f22.ST))
+obj(dyn, 'multiplexer_text', 'F22SmsHungText', anchor, InputSelect='F22SmsHungSel.Output',
+    Inputs=' BlankLabel.Output %s ' % ' '.join(ufc_label('%s STORE HUNG' % st) for st in stations_f22.ST))
+bay_items += [place_copy('UpFrontControllerLine0', 'F22BayPageHung', Input=text_out('SmsHung', 'F22SmsHungText.Output'),
+                         Position=' %d 190 ' % int(512 - 13 * _cw / 2), Length='13',
+                         **dict(bay_font, Color=' %g %g %g 1 ' % mfd_symbols.AMBER))]
+# the front view's sprites and the values picking their variants (mfd_symbols.EL / N_VAR)
+FV = mfd_symbols.FV
 BAY_SPRITES = mfd_f22.PAGE_SPRITES.setdefault(10, [])
-BAY_SPRITES.append(('BaySilhouette', 'Silhouette', SIL_POS, None, None))
-for bay in BAYS:          # the bay's doors (0.9.2: the missiles are sprites of their own, drawn after the bays)
-    at = mfd_symbols.layout()['Bay' + bay]['at']
-    BAY_SPRITES.append(('Bay' + bay, 'Bay' + bay, (SIL_POS[0] + at[0], SIL_POS[1] + at[1]), 'F22Bay%sState' % bay, None))
-for m_ in weapons_f22.missiles():
-    at = mfd_symbols.layout()['Msl%d' % m_['k']]['at']
-    BAY_SPRITES.append(('Msl%d' % m_['k'], 'Msl%d' % m_['k'], (SIL_POS[0] + at[0], SIL_POS[1] + at[1]),
-                        'F22Msl%dHeld' % m_['k'], None))
-for side, full in (('L', 'Left'), ('R', 'Right')):
-    at = mfd_symbols.layout()['Tank' + full]['at']
-    BAY_SPRITES.append(('Tank' + full, 'Tank' + full, (SIL_POS[0] + at[0], SIL_POS[1] + at[1]), 'F22FuelExt%sShown' % side, None))
+for side_, (x0_, x1_) in enumerate(mfd_symbols.WING_SPANS):
+    for x_ in range(x0_, x1_, mfd_symbols.EL['FvWing'][2]):
+        BAY_SPRITES.append(('FvWing%d_%d' % (side_, x_), 'FvWing', (x_, mfd_symbols.EL['FvWing'][1]), None, None, FV))
+obj(dyn, 'logic_invert', 'F22FvNot120', anchor, Input='F22WpnIs120.Output')
+obj(dyn, 'logic_invert', 'F22FvNot9x', anchor, Input='F22WpnIs9x.Output')
+obj(dyn, 'sum', 'F22FvSel120', anchor, Inputs=' 1.0 F22FvNot120.Output ')       # 1 selected / 2 the other kind
+obj(dyn, 'sum', 'F22FvSel9x', anchor, Inputs=' 1.0 F22FvNot9x.Output ')
+_ms = weapons_f22.missiles()
+for st in stations_f22.ST:
+    sx_ = mfd_symbols.ST_X[st]
+    obj(dyn, 'sum', 'F22FvRails' + st, anchor, Inputs=' 1.0 F22Fit%sIs2.Output F22Fit%sIs3.Output ' % (st, st))
+    obj(dyn, 'product', 'F22FvTop' + st, anchor, Inputs=' F22PylonOn%s.Output F22FvRails%s.Output ' % (st, st))
+    obj(dyn, 'product', 'F22FvMark' + st, anchor, Inputs=' F22JettSel%s.Output F22SmsModeIs1.Output ' % st)
+    # a missile: 1 selected, 2 the other kind selected, 3 held over its tank (inhibited)
+    obj(dyn, 'product', 'F22FvInhb' + st, anchor, Inputs=' F22Inhb%s.Output 3.0 ' % st)
+    obj(dyn, 'maximum', 'F22FvMslLook' + st, anchor, Inputs=' F22FvSel120.Output F22FvInhb%s.Output ' % st)
+    for n_, idx_ in (('FvTop', 'F22FvTop' + st), ('FvStem', 'F22TankOn' + st), ('FvTank', 'F22TankOn' + st),
+                     ('FvMarkL', 'F22FvMark' + st), ('FvMarkR', 'F22FvMark' + st)):
+        ex_, ey_ = mfd_symbols.EL[n_][:2]
+        BAY_SPRITES.append(('%s%s' % (n_, st), n_, (sx_ + ex_, ey_), idx_, None, FV))
+    for k_, side_ in ((0, -1), (1, 1)):       # (k 0: the larger y, the aircraft's left - on the left here)
+        held_ = [m_['name'] + 'Held.Output' for m_ in _ms if m_.get('ext') and m_['station'] == st and
+                 m_['held'].endswith(str(k_))]          # (its S and U places: Stores_XMslK_<st><S|U><k>)
+        assert len(held_) == 2, (st, k_, held_)
+        obj(dyn, 'sum', 'F22FvHeld%s%d' % (st, k_), anchor, Inputs=' %s ' % ' '.join(held_))
+        obj(dyn, 'product', 'F22FvMsl%s%d' % (st, k_), anchor, Inputs=' F22FvHeld%s%d.Output F22FvMslLook%s.Output ' % (st, k_, st))
+        ex_, ey_ = mfd_symbols.EL['FvMsl'][:2]
+        BAY_SPRITES.append(('FvMsl%s%d' % (st, k_), 'FvMsl', (sx_ + side_ * mfd_symbols.MSL_DX + ex_, mfd_symbols.MSL_Y + ey_),
+                            'F22FvMsl%s%d' % (st, k_), None, FV))
+# the fuselage: the main bay's doors, each side bay's door with its AIM-9X (door + 3 x missile), the six AIM-120C by
+# their place left to right
+BAY_SPRITES.append(('FvBayC', 'FvBayC', mfd_symbols.EL['FvBayC'][:2], 'F22BayCenterState', None, FV))
+for m_ in [x for x in _ms if x['kind'] == '9x']:
+    side_ = 'L' if m_['side'] == 'L' else 'R'
+    full_ = 'Left' if side_ == 'L' else 'Right'
+    obj(dyn, 'product', 'F22FvLook9x' + side_, anchor, Inputs=' %sHeld.Output F22FvSel9x.Output ' % m_['name'])
+    obj(dyn, 'mixlinear', 'F22FvSide' + side_, anchor, Input0='F22Bay%sState.Output' % full_, Input1='F22FvLook9x%s.Output' % side_,
+        Weight0=1.0, Weight1=3.0)
+    BAY_SPRITES.append(('FvSide' + side_, 'FvSide' + side_, mfd_symbols.EL['FvSide' + side_][:2], 'F22FvSide' + side_, None, FV))
+_bay120 = sorted([x for x in _ms if x['kind'] == '120'], key=lambda m_: -m_['centre'][1])
+for x_, m_ in zip(mfd_symbols.B120_X, _bay120):
+    obj(dyn, 'product', 'F22FvLook%s' % m_['name'], anchor, Inputs=' %sHeld.Output F22FvSel120.Output ' % m_['name'])
+    ex_, ey_ = mfd_symbols.EL['FvMsl'][:2]
+    BAY_SPRITES.append(('Fv' + m_['name'], 'FvMsl', (x_ + ex_, mfd_symbols.B120_Y + ey_), 'F22FvLook' + m_['name'], None, FV))
+# the selected kind's box round its key label (STRS only), four strips each (mfd_symbols.sel_strips) - last of the
+# page's sprites: nothing drawn after them can cover a strip
+for kind_, name_ in (('120', 'SelBox120'), ('9x', 'SelBox9x')):
+    obj(dyn, 'product', 'F22SmsSel%sBox' % kind_, anchor, Inputs=' F22WpnIs%s.Output F22SmsModeIs0.Output ' % kind_)
+    for key_, crop_ in mfd_symbols.sel_strips(name_):
+        BAY_SPRITES.append(('%s%s' % (name_, key_), name_, mfd_symbols.EL[name_][:2], 'F22SmsSel%sBox' % kind_, crop_, FV))
 g('graphics_animation_render_list', 'F22BayPage', RenderList=' %s ' % ' '.join(bay_items))
 n_bay = 0
 for o in G:
@@ -2894,9 +3240,10 @@ fuel_items = []
 # (each side's own tank, gone once it is jettisoned or lost with its console: breakage_f22.tank_release - the lines
 # showed full tanks after a jettison, in-game 2026-11-13)
 for side, x in (('L', 110), ('R', 790)):
-    full = {'L': 'Left', 'R': 'Right'}[side]
-    obj(dyn, 'product', 'F22FuelExt%sShown' % side, anchor, Inputs=' F22TanksAttached.Output F22TankOn%s.Output ' % full)
-    obj(dyn, 'mixlinear', 'UFDValueExt' + side, anchor, Input0='F22FerryFuel%s.Output' % full, Input1='1.0',
+    sts = [st for st in stations_f22.ST if st[0] == side]      # (1.0: the side's two stations together)
+    obj(dyn, 'logic_or', 'F22FuelExt%sShown' % side, anchor, Inputs=' %s ' % ' '.join('F22TankOn%s.Output' % st for st in sts))
+    obj(dyn, 'sum', 'F22FuelExt%sKg' % side, anchor, Inputs=' %s ' % ' '.join('F22FerryFuel%s.Output' % st for st in sts))
+    obj(dyn, 'mixlinear', 'UFDValueExt' + side, anchor, Input0='F22FuelExt%sKg.Output' % side, Input1='1.0',
         Weight0=2.20462, Weight1=0.0)
     obj(dyn, 'int_to_text', 'UFDNumberExt' + side, anchor, Input='UFDValueExt%s.Output' % side)
     obj(dyn, 'multiplexer_text', 'F22FuelExt%sValue' % side, anchor, InputSelect='F22FuelExt%sShown.Output' % side,
@@ -2919,6 +3266,40 @@ HORNET_GREEN = (0.33, 1.0, 0.02, 1.0)
 fuel_items += [label('JOKER', (JOKER_RIGHT - int(5 * JOKER_LBL * 0.9), 190), JOKER_LBL, HORNET_GREEN),
                number_of('F22JokerFuel.Output', 'FuelJoker', (JOKER_RIGHT - int(5 * JOKER_NUM * 0.9), 145), 2.204622621849, n=5,
                          font=dict(UFD_FONT, FontSize=JOKER_NUM, Stride=JOKER_NUM * 0.9, Color=' %g %g %g %g ' % HORNET_GREEN))]
+# REFUEL status (1.0, refuel_f22; the user 2026-12-11): what the ground refuelling does now, at the page's foot - green
+# while it goes as it should, amber when it waits for the pilot. 1 CONNECTING (the first CONNECT_S), 2..5 the target's
+# FLOWING, 6 / 7 PAUSED (the deadman: throttle, MASTER ARM), 8 COMPLETE / 9 STOPPED short of the target (the crew
+# still there - until the brake is released)
+_rf = lambda type_, name, **f: obj(dyn, type_, name, anchor, **f) and name + '.Output'
+_rf('logic_invert', 'F22RfsNotConn', Input='F22RefuelConnected.Output')
+_rf('product', 'F22RfsConnecting', Inputs=' F22RefuelOn.Output F22RfsNotConn.Output ')
+_rf('product', 'F22RfsOnConn', Inputs=' F22RefuelOn.Output F22RefuelConnected.Output ')
+_rf('product', 'F22RfsIdle', Inputs=' F22RefuelIdle1.Output F22RefuelIdle2.Output ')
+_rf('logic_invert', 'F22RfsNotIdle', Input='F22RfsIdle.Output')
+_rf('logic_invert', 'F22RfsArmOn', Input='F22RefuelArmSafe.Output')
+_rf('product', 'F22RfsFlowing', Inputs=' F22RfsOnConn.Output F22RefuelDeadman.Output ')
+_rf('linear_interpolation', 'F22RfsTargetIdx', Input='F22RefuelTarget.Output', Map=' (0.25 2.0) (1.0 5.0) ')
+_rf('product', 'F22RfsS2', Inputs=' F22RfsFlowing.Output F22RfsTargetIdx.Output ')
+_rf('product', 'F22RfsS6', Inputs=' F22RfsOnConn.Output F22RfsNotIdle.Output 6.0 ')
+_rf('product', 'F22RfsS7', Inputs=' F22RfsOnConn.Output F22RfsIdle.Output F22RfsArmOn.Output 7.0 ')
+_rf('logic_invert', 'F22RfsOff', Input='F22RefuelOn.Output')
+_rf('product', 'F22RfsAfter', Inputs=' F22RefuelCrew.Output F22RfsOff.Output ')
+_rf('logic_invert', 'F22RfsShort', Input='F22RefuelReached.Output')
+_rf('product', 'F22RfsS8', Inputs=' F22RfsAfter.Output F22RefuelReached.Output 8.0 ')
+_rf('product', 'F22RfsS9', Inputs=' F22RfsAfter.Output F22RfsShort.Output 9.0 ')
+_rf('sum', 'F22RfsSel', Inputs=' F22RfsConnecting.Output F22RfsS2.Output F22RfsS6.Output F22RfsS7.Output F22RfsS8.Output '
+    'F22RfsS9.Output ')
+_rfs = [('REFUEL CONNECTING', 'G')] + [('REFUEL %d%% FLOWING' % round(100 * t), 'G') for t in refuel_f22.TARGETS] + \
+       [('REFUEL PAUSED: THROTTLE', 'A'), ('REFUEL PAUSED: MASTER ARM', 'A'), ('REFUEL COMPLETE', 'G'), ('REFUEL STOPPED', 'A')]
+_rfn = max(len(t) for t, _ in _rfs)
+for col_, rgba_ in (('G', HORNET_GREEN), ('A', tuple(mfd_symbols.AMBER) + (1.0,))):
+    _rf('multiplexer_text', 'F22RfsText' + col_, InputSelect='F22RfsSel.Output',
+        Inputs=' BlankLabel.Output %s ' % ' '.join(ufc_label(' ' * ((_rfn - len(t)) // 2) + t) if c == col_ else 'BlankLabel.Output'
+                                                   for t, c in _rfs))
+    fuel_items.append(place_copy('UpFrontControllerLine0', 'F22FuelPageRefuel' + col_,
+                                 Input=text_out('FuelRefuel' + col_, 'F22RfsText%s.Output' % col_),
+                                 Position=' %d 95 ' % int(512 - _rfn * 27.0 / 2), Length=str(_rfn), LeftJustified='true',
+                                 **dict(UFD_FONT, FontSize=30.0, Stride=27.0, Color=' %g %g %g %g ' % rgba_)))
 g('graphics_animation_render_list', 'F22FuelPage', RenderList=' FuelPage %s ' % ' '.join(fuel_items))
 n_fuel = 0
 for o in G:
@@ -2946,18 +3327,27 @@ perf_font = dict(UFD_FONT, FontSize=BAY_FONT, Stride=BAY_FONT * 0.9)
 # + the missiles still on board (weapons_f22 F22StoresMass: 157 kg an AIM-120C, 85 kg an AIM-9X); both engines'
 # thrust; thrust / weight. Plus the ferry tanks' own empty mass while they hang (breakage_f22.TANK_SHELL each: the
 # bookkeeping counts only their fuel; in the physics it is the light shell and the station tank, 2026-11-27)
-for side in ('Left', 'Right'):
-    obj(dyn, 'product', 'F22TankEmptyMass' + side, anchor,
-        Inputs=' F22FerryTanks.Output F22TankOn%s.Output %.1f ' % (side, breakage_f22.TANK_SHELL))
-obj(dyn, 'sum', 'F22GrossWeight', anchor,
-    Inputs=' GrossMass.Output F22StoresMass.Output F22TankEmptyMassLeft.Output F22TankEmptyMassRight.Output ')
+# (1.0: what the wing stations carry beside the fuel and the missiles - pylons, rails, empty tanks)
+_sm = stations_f22.station_mass('LI')
+_gw = []
+for st in stations_f22.ST:
+    for what, kg in (('TPylon', stations_f22.PYLON), ('MPylon', stations_f22.MPYLON + 2 * S.LAU_MASS),
+                     ('Rails', _sm['rails']), ('Tank', stations_f22.TANK_EMPTY)):
+        obj(dyn, 'product', 'F22StEmpty%s%s' % (what, st), anchor, Inputs=' F22%sOn%s.Output %.1f ' % (what, st, kg))
+        _gw.append('F22StEmpty%s%s.Output' % (what, st))
+obj(dyn, 'sum', 'F22GrossWeight', anchor, Inputs=' GrossMass.Output F22StoresMass.Output %s ' % ' '.join(_gw))
 obj(dyn, 'sum', 'F22ThrustTotal', anchor, Inputs=' Engine1.OutputThrust Engine2.OutputThrust ')
 obj(dyn, 'inverse', 'F22GrossWeightInv', anchor, Input='F22GrossWeight.Output')
 obj(dyn, 'product', 'F22ThrustToWeight', anchor, Inputs=' F22ThrustTotal.Output F22GrossWeightInv.Output %.6f ' % (1 / 9.80665))
 perf_items = [page_title('FUEL PERFORMANCE')]
-perf_rows = [('FUEL LB', 'TotalFuel.Output', LB), ('JOKER LB', 'F22JokerFuel.Output', LB), ('BINGO LB', 'BingoFuel.Output', LB),
+# (1.0, stage 2, 2026-12-07: will the fuel do - JOKER and BINGO themselves are on the FUEL page and the UFD; the time
+# and range to empty join those to BINGO)
+obj(dyn, 'product', 'F22PerfTimeEmpty', anchor, Inputs=' TotalFuel.Output F22PerfPerFlow.Output ')
+obj(dyn, 'product', 'F22PerfRangeEmpty', anchor, Inputs=' F22PerfTimeEmpty.Output InertialReferenceSystem.OutputGroundSpeed ')
+perf_rows = [('FUEL LB', 'TotalFuel.Output', LB), ('FLOW PPH', 'F22PerfFlow.Output', LB * 3600.0),
              ('TO BINGO LB', 'F22PerfMargin.Output', LB),
-             ('FLOW PPH', 'F22PerfFlow.Output', LB * 3600.0), ('TIME MIN', 'F22PerfTime.Output', 1 / 60.0), ('RANGE NM', 'F22PerfRange.Output', NM),
+             ('BINGO MIN', 'F22PerfTime.Output', 1 / 60.0), ('BINGO NM', 'F22PerfRange.Output', NM),
+             ('EMPTY MIN', 'F22PerfTimeEmpty.Output', 1 / 60.0), ('EMPTY NM', 'F22PerfRangeEmpty.Output', NM),
              ('NM/1000 LB', 'F22PerfSpecific.Output', NM * 1000 / LB)]
 for row, (text, src, k) in enumerate(perf_rows):
     y = 840 - 50 * row
@@ -2997,7 +3387,7 @@ CHECKLISTS = [
                     'BATT LIGHT ........ OUT', 'APU ............... OFF', 'FLCS BIT ....... START', '  40 S, BIT PASS -> STOP',
                     'LAMP TEST ...... CHECK']),
     ('BEFORE TAKEOFF', ['CANOPY ......... CLOSED', 'BIT PASS ...... ON ICAWS', 'MASTER ARM ....... SAFE', 'ALT FLAPS ........ NORM',
-                        'FLAPS ...... T/O (AUTO)', 'TRIM ............. AUTO', 'LDG/TAXI LIGHT .... LDG', 'NAV / FORM LIGHTS .. ON',
+                        'FLAPS ...... T/O (AUTO)', 'TRIM ............. AUTO', 'LDG/TAXI LIGHT ..... ON', 'NAV / FORM LIGHTS .. ON',
                         'PARK BRAKE .... RELEASE', 'WEAPON BAYS .... CLOSED', 'ICAWS ........... CLEAR', 'GEAR UP NEEDS AIRBORNE',
                         'OR DN LOCK OVERRIDE']),
     ('LANDING', ['SPEED ....... BELOW 250', 'GEAR ............. DOWN', '3 GREEN ...... NOSE L R', 'FLAPS ...... LDG (AUTO)',
@@ -3029,6 +3419,8 @@ for n_, type_, f_ in (
         ('F22ChkBaysShut', 'logic_invert', dict(Input='F22BayOpen.Output')),
         ('F22ChkLdgLight', 'logic_greater', dict(Input0='LandingLight.Output', Input1='0.5')),
         ('F22ChkTaxiLight', 'logic_greater', dict(Input0='F22TaxiLight.Output', Input1='0.5')),
+        # before take-off: taxi or landing light, either (2026-12-07: the line wanted LDG while still taxiing)
+        ('F22ChkLdgOrTaxi', 'logic_or', dict(Inputs=' F22ChkLdgLight.Output F22ChkTaxiLight.Output ')),
         ('F22ChkNavLights', 'logic_greater', dict(Input0='PositionLightBrightnessKnob.Output', Input1='0.04')),
         ('F22ChkBrakeOff', 'logic_invert', dict(Input='ParkingBrakeSet.Output')),
         ('F22ChkSlow', 'logic_greater', dict(Input0='%.2f' % (250 * 0.514444), Input1='AirDataComputer.OutputCalibratedAirspeed')),
@@ -3063,12 +3455,13 @@ obj(dyn, 'logic_and', 'F22ChkModes', anchor, Inputs=' %s F22ChkHudSym.Output ' %
 obj(dyn, 'sum', 'F22ChkIcawsCount', anchor, Inputs=' %s ' % ' '.join(c + '.Output' for _, c in ICAWS if c not in ICAWS_STATE))
 obj(dyn, 'logic_greater', 'F22ChkIcawsClear', anchor, Input0='0.5', Input1='F22ChkIcawsCount.Output')
 # per line: a condition (white until done, then green), NOTE (a note or heading, grey), ON (automatic, always green)
+# (FLAPS T/O / LDG: the flaps are automatic, no pilot control - ON since 2026-12-07: with the '>' cursor the line held it)
 CHECKLIST_DONE = [
     ['BatterySwitchOn', 'F22ChkApuReady', 'F22ChkCanopyShut', 'F22ChkCniAcp', 'F22ChkModes', 'F22ChkFadecNorm', 'F22ChkBothRunning',
      'F22ChkGens', 'F22ChkBattLightOut', 'F22ChkApuOff', 'F22ChkBitStarted', 'F22BitPass', 'F22ChkLampTested'],
-    ['F22ChkCanopyShut', 'F22BitPass', 'F22ChkArmSafe', 'F22ChkAltFlapsNorm', 'F22FlapsDown', 'ON', 'F22ChkLdgLight',
+    ['F22ChkCanopyShut', 'F22BitPass', 'F22ChkArmSafe', 'F22ChkAltFlapsNorm', 'ON', 'ON', 'F22ChkLdgOrTaxi',
      'F22ChkNavLights', 'F22ChkBrakeOff', 'F22ChkBaysShut', 'F22ChkIcawsClear', 'NOTE', 'NOTE'],
-    ['F22ChkSlow', 'AllGearDown', 'AllGearDown', 'F22FlapsDown', 'F22ChkAltFlapsNorm', 'NOTE', 'F22AtActive', 'F22ChkLdgLight',
+    ['F22ChkSlow', 'AllGearDown', 'AllGearDown', 'ON', 'F22ChkAltFlapsNorm', 'NOTE', 'F22AtActive', 'F22ChkLdgLight',
      'NOTE', 'NOTE', 'NOTE', 'F22ChkTaxiLight', 'NOTE'],
     ['ParkingBrakeSet', 'F22ChkIdle', 'F22ChkApuStopped', 'Engine1NotRunning', 'NOTE', 'Engine2NotRunning', 'NOTE', 'F22ChkFadecNorm',
      'F22ChkLightsOff', 'F22ChkCniAcpOff', 'BatterySwitchOff', 'CanopyOpen', 'NOTE']]
@@ -3083,22 +3476,81 @@ obj(dyn, 'multiplexer_text', 'F22ChecklistTitle', anchor, InputSelect='F22Checkl
     Inputs=' %s ' % ' '.join(ufc_label(t) for t, _ in CHECKLISTS))
 chk_items.append(place_copy('UpFrontControllerLine0', 'F22ChecklistTitleText', Input=text_out('ChecklistTitle', 'F22ChecklistTitle.Output'),
                             Position=' 255 905 ', Length='16', **dict(UFD_FONT, FontSize=TITLE_FONT, Stride=TITLE_FONT * 0.9)))
+# (1.0, stage 2, 2026-12-07) two columns instead of one dotted line: the item left, its setting right-aligned (the
+# list's 'ITEM ..... SETTING' split at the dots; a line without dots - a note, a heading - stays whole on the left);
+# a '>' at the first line not done yet; under the list how many of its lines are done, of those that can be
+# (x: the list's own keys label the left edge vertically - START / T/O / LAND / SHUT; at 80 / 40 the items and the
+# cursor ran into them, in game 2026-12-07; the old single column began at 140)
+CHK_X_ITEM, CHK_X_SET_END, CHK_X_CURSOR, CHK_SET_LEN = 140, 930, 105, 15
+_chk_stride = BAY_FONT * 0.9
+
+
+def _chk_split(line):
+    parts = re.split(r' \.{2,} ', line.strip()) if line.strip() else ['']
+    return (parts[0], parts[1]) if len(parts) == 2 else (line.rstrip(), '')
+
+
+obj(dyn, 'constant_text', 'F22ChkCursorText', anchor, Input='>')
+obj(dyn, 'constant_text', 'F22ChkSlashText', anchor, Input='/')
+done_flags, pend = [], []
 for row in range(13):
-    texts = [lines[row] if row < len(lines) and lines[row] else ' ' for _, lines in CHECKLISTS]
-    obj(dyn, 'multiplexer_text', 'F22ChecklistLine%d' % row, anchor, InputSelect='F22ChecklistIndex.Output',
-        Inputs=' %s ' % ' '.join(ufc_label(t) if t.strip() else 'BlankLabel.Output' for t in texts))
+    split = [_chk_split(lines[row]) if row < len(lines) else ('', '') for _, lines in CHECKLISTS]
+    # (columns Item / Act - 'F22ChecklistSet<n>' is the lists' select event: the first build named the setting column
+    # so, and the clash was a STOP sign in game 2026-12-07)
+    for col, k in (('Item', 0), ('Act', 1)):
+        obj(dyn, 'multiplexer_text', 'F22Checklist%s%d' % (col, row), anchor, InputSelect='F22ChecklistIndex.Output',
+            Inputs=' %s ' % ' '.join(ufc_label(t[k]) if t[k].strip() else 'BlankLabel.Output' for t in split))
     obj(dyn, 'multiplexer', 'F22ChecklistDone%d' % row, anchor, InputSelect='F22ChecklistIndex.Output',
         Inputs=' %s ' % ' '.join(chk_state(done[row]) for done in CHECKLIST_DONE))
-    line, blank = 'F22ChecklistLine%d.Output' % row, 'BlankLabel.Output'
-    for colour, rgba, inputs in (('W', mfd_f22.WHITE, ' %s %s %s ' % (line, blank, blank)),
-                                 ('G', mfd_f22.GREEN, ' %s %s %s ' % (blank, line, blank)),
-                                 ('N', CHK_NOTE, ' %s %s %s ' % (blank, blank, line))):
-        obj(dyn, 'multiplexer_text', 'F22ChecklistLine%d%s' % (row, colour), anchor, InputSelect='F22ChecklistDone%d.Output' % row,
-            Inputs=inputs)
-        chk_items.append(place_copy('UpFrontControllerLine0', 'F22ChecklistLine%d%sText' % (row, colour),
-                                    Input=text_out('ChecklistLine%d%s' % (row, colour), 'F22ChecklistLine%d%s.Output' % (row, colour)),
-                                    Position=' 140 %d ' % (840 - 50 * row), Length='26',
-                                    **dict(UFD_FONT, FontSize=BAY_FONT, Stride=BAY_FONT * 0.9, Color=' %g %g %g %g ' % rgba)))
+    blank = 'BlankLabel.Output'
+    for col in ('Item', 'Act'):
+        line = 'F22Checklist%s%d.Output' % (col, row)
+        for colour, rgba, inputs in (('W', mfd_f22.WHITE, ' %s %s %s ' % (line, blank, blank)),
+                                     ('G', mfd_f22.GREEN, ' %s %s %s ' % (blank, line, blank)),
+                                     ('N', CHK_NOTE, ' %s %s %s ' % (blank, blank, line))):
+            key = 'F22Checklist%s%d%s' % (col, row, colour)
+            obj(dyn, 'multiplexer_text', key, anchor, InputSelect='F22ChecklistDone%d.Output' % row, Inputs=inputs)
+            if col == 'Item':
+                pos, length, left = (CHK_X_ITEM, 840 - 50 * row), 26, 'true'
+            else:
+                pos, length, left = (CHK_X_SET_END - int(CHK_SET_LEN * _chk_stride), 840 - 50 * row), CHK_SET_LEN, 'false'
+            chk_items.append(place_copy('UpFrontControllerLine0', key + 'Text', Input=text_out(key[3:], key + '.Output'),
+                                        Position=' %d %d ' % pos, Length=str(length), LeftJustified=left,
+                                        **dict(UFD_FONT, FontSize=BAY_FONT, Stride=_chk_stride, Color=' %g %g %g %g ' % rgba)))
+    # not done (0), done or automatic (1), a note (2)
+    obj(dyn, 'logic_greater', 'F22ChkPending%d' % row, anchor, Input0='0.5', Input1='F22ChecklistDone%d.Output' % row)
+    obj(dyn, 'linear_interpolation', 'F22ChkDoneFlag%d' % row, anchor, Input='F22ChecklistDone%d.Output' % row,
+        Map=' (0.0 0.0) (1.0 1.0) (2.0 0.0) ')
+    obj(dyn, 'logic_greater', 'F22ChkCounts%d' % row, anchor, Input0='1.5', Input1='F22ChecklistDone%d.Output' % row)
+    if pend:
+        obj(dyn, 'maximum', 'F22ChkBefore%d' % row, anchor, Inputs=' %s ' % ' '.join(pend))
+        obj(dyn, 'logic_invert', 'F22ChkNoneBefore%d' % row, anchor, Input='F22ChkBefore%d.Output' % row)
+        obj(dyn, 'logic_and', 'F22ChkCursor%d' % row, anchor,
+            Inputs=' F22ChkPending%d.Output F22ChkNoneBefore%d.Output ' % (row, row))
+    else:
+        obj(dyn, 'logic_and', 'F22ChkCursor%d' % row, anchor, Inputs=' F22ChkPending%d.Output ' % row)
+    pend.append('F22ChkPending%d.Output' % row)
+    done_flags.append(row)
+    obj(dyn, 'multiplexer_text', 'F22ChkCursorAt%d' % row, anchor, InputSelect='F22ChkCursor%d.Output' % row,
+        Inputs=' BlankLabel.Output F22ChkCursorText.Output ')
+    chk_items.append(place_copy('UpFrontControllerLine0', 'F22ChkCursorAt%dText' % row,
+                                Input=text_out('ChkCursorAt%d' % row, 'F22ChkCursorAt%d.Output' % row),
+                                Position=' %d %d ' % (CHK_X_CURSOR, 840 - 50 * row), Length='1',
+                                **dict(UFD_FONT, FontSize=BAY_FONT, Stride=_chk_stride,
+                                       Color=' %g %g %g %g ' % mfd_f22.WHITE)))
+# done / of (the lines that are not notes), as '7 / 13'
+obj(dyn, 'sum', 'F22ChkDoneCount', anchor, Inputs=' %s ' % ' '.join('F22ChkDoneFlag%d.Output' % r for r in done_flags))
+obj(dyn, 'sum', 'F22ChkCountOf', anchor, Inputs=' %s ' % ' '.join('F22ChkCounts%d.Output' % r for r in done_flags))
+for name, src in (('F22ChkDoneNum', 'F22ChkDoneCount.Output'), ('F22ChkOfNum', 'F22ChkCountOf.Output')):
+    obj(dyn, 'int_to_text', name, anchor, Input=src)
+y_sum = 840 - 50 * 13 - 10
+for key, src, x, length, left in (('ChkDoneNum', 'F22ChkDoneNum.Output', 500 - int(3 * _chk_stride) - 20, 3, 'false'),
+                                  ('ChkSlash', 'F22ChkSlashText.Output', 500 - int(_chk_stride / 2), 1, 'true'),
+                                  ('ChkOfNum', 'F22ChkOfNum.Output', 500 + 20 + int(_chk_stride / 2), 3, 'true')):
+    chk_items.append(place_copy('UpFrontControllerLine0', 'F22%sText' % key, Input=text_out(key, src),
+                                Position=' %d %d ' % (x, y_sum), Length=str(length), LeftJustified=left,
+                                **dict(UFD_FONT, FontSize=BAY_FONT, Stride=_chk_stride,
+                                       Color=' %g %g %g %g ' % mfd_f22.WHITE)))
 g('graphics_animation_render_list', 'F22ChecklistPage', RenderList=' %s ' % ' '.join(chk_items))
 n_chk = 0
 for o in G:
@@ -3247,11 +3699,17 @@ print('ground equipment: %s' % ', '.join(ground_f22.configs(obj, dyn, g, D, G)))
 gfx.children = G
 
 for lst in (dyn, gfx, snd):
-    seen, unique = set(), []
+    seen, unique, clash = {}, [], []
     for o in lst.children:
         if o.name not in seen:
-            seen.add(o.name)
+            seen[o.name] = o.type
             unique.append(o)
+        elif seen[o.name] != o.type:
+            clash.append('%s (%s / %s)' % (o.name, seen[o.name], o.type))
+    # two different objects under one name: only the first is kept and the other's users break in the game (a
+    # checklist column named as the lists' select event, 2026-12-07: STOP sign) - stop here instead
+    if clash:
+        raise SystemExit('%s: one name, different objects: %s' % (lst.name, ', '.join(clash)))
     if len(unique) != len(lst.children):
         print('removed %d duplicate objects from %s' % (len(lst.children) - len(unique), lst.name))
     lst.children = unique
@@ -3537,10 +3995,14 @@ obj(dyn, 'product', 'F22NozzleCommandPowered', nz, Inputs=' %s F22NozzleActuatio
 nz.set('Input', 'F22NozzleCommandPowered.Output', 'string8')
 failures_f22.after_tvc(globals())          # NOZZLE failure: the command frozen
 breakage_f22.apply(globals())              # wing consoles break at 13.5 g
+refuel_f22.dynamics(globals())             # (1.0) ground refuelling: the fuel counters backwards (after the wings' own)
 burner_f22.apply(gfx, dyn, parts)
 # (0.9.2) the stores' light bodies always hang (loads_f22): their mass off the fuselage - the clean aircraft as before
 setv(D['Fuselage'], 'Mass', float(D['Fuselage'].get('Mass')) - loads_f22.light_total())
 print('stores: light bodies %.0f kg taken off the fuselage' % loads_f22.light_total())
+# real calibrated airspeed and the engines' speed limits (airdata_f22.py, 1.0): after every reader of the airspeed
+import airdata_f22
+airdata_f22.apply(globals())
 os.makedirs(OUT, exist_ok=True)
 tmd.save(root, os.path.join(OUT, NAME + '.tmd'))
 # flight states of the F/A-18; cold & dark as an F-22 stands on the ramp: canopy open (the lever at 0 holds it
@@ -3644,56 +4106,14 @@ farr = lambda xs: ('float64', '[ %s ]' % ' '.join('%.4f' % x for x in xs))     #
 # tanks, each a light shell; the stores' mass in station tanks; the load picked on the ground (SMS LOAD)
 combat_sys, combat_gfx, combat_snd = weapons_f22.addon(obj, holder)
 stores_clock = loads_f22.clock(obj, holder)
-# ferry tanks: each tank with its pylon a body of its own (2050 kg: 236 kg tank and pylon, est., + 1814 kg fuel - the
-# mass stays the full one, as the internal fuel's), drag of the tank (its profile) and the pylon; on an ejector rack
-# through a breakable joint, its hull on a body of its own (breakage_f22.tank_addon: EMER JETT drops tank and pylon)
-ferry_sys, ferry_gfx = [], []
-r_shell = loads_f22.ratio('shell', breakage_f22.TANK_SHELL)     # the shell a light body: its aerodynamics scaled alike
-prof = [(0.0, 0.0), (0.04, 0.17), (0.10, 0.40), (0.20, 0.68), (0.30, 0.88), (0.40, 1.0), (0.66, 1.0), (0.80, 0.82),
-        (0.94, 0.53), (1.0, 0.47)]
-nose = [p for p in prof if p[0] <= 0.40]
-for side, st in (('L', 'Pylon2'), ('R', 'Pylon10')):
-    y = S.CONN[st][1]
-    zc = S.TANK_TOP_Z - 0.425
-    body_name = 'F22Tank%sBody' % side
-    cg = [S.TANK_NOSE_X - 3.2, y, zc + 0.05]
-    t_dyn, t_gfx = breakage_f22.tank_addon(obj, holder, side, body_name, cg, S.TANK_FUEL,
-                                           (S.TANK_NOSE_X - 0.6, S.TANK_NOSE_X - 6.1), zc, 'ColStoreTank' + side)
-    # the shell (tank and pylon, empty) a light body (loads_f22), the rest of it and its fuel in its station tank
-    # (breakage_f22.tank_addon); a thin shell - InertiaLength 6.7 / 1.04 / 1.04 gives a thin cylinder's m r2 about its axis
-    ferry_sys += [
-        obj(holder, 'rigidbody', body_name, Mass=breakage_f22.TANK_SHELL * r_shell, InertiaLength=vec3([6.7, 1.04, 1.04]),
-            R0=vec3(cg), B0=('tmmatrix3d', ' 1.0 0.0 0.0  0.0 1.0 0.0  0.0 0.0 1.0 ')),
-        # the shell's aerodynamics as a slender body (breakage_f22: the fall): the whole length gives drag - along
-        # (Cdx) and the viscous cross-flow drag of a cylinder (~1.0), which damps a tumble - and no lift; the
-        # cross-flow lift sits on the nose, where the section grows (to the full diameter at 40 %): ahead of the
-        # centre of gravity, so the finless tank is unstable in pitch and yaw. (Lift along the whole length, Cly / Clz
-        # 0.3 as the F/A-18's tanks, put its centre on the centre of gravity: the shell fell without turning, also with
-        # Cm 0.5 - in-game 2026-11-13)
-        obj(holder, 'aerofuselage', 'F22Tank%sAero' % side, Body=body_name,
-            StationX=farr([S.TANK_NOSE_X - f * 6.7 for f, _ in prof]), StationY=farr([y] * len(prof)),
-            StationZ=farr([zc] * len(prof)), StationWidth=farr([0.85 * r for _, r in prof]),
-            StationHeight=farr([0.85 * r for _, r in prof]), StationShape=('uint32', '[ %s ]' % ' '.join(['0'] * len(prof))),
-            Cdx=0.05 * r_shell, Cdy=1.0 * r_shell, Cdz=1.0 * r_shell, Cly=0.0, Clz=0.0, Cm=0.0),
-        obj(holder, 'aerofuselage', 'F22Tank%sNoseAero' % side, Body=body_name,
-            StationX=farr([S.TANK_NOSE_X - f * 6.7 for f, _ in nose]), StationY=farr([y] * len(nose)),
-            StationZ=farr([zc] * len(nose)), StationWidth=farr([0.85 * r for _, r in nose]),
-            StationHeight=farr([0.85 * r for _, r in nose]), StationShape=('uint32', '[ %s ]' % ' '.join(['0'] * len(nose))),
-            Cdx=0.0, Cdy=0.0, Cdz=0.0, Cly=breakage_f22.TANK_NOSE_CL * r_shell, Clz=breakage_f22.TANK_NOSE_CL * r_shell, Cm=0.0),
-        obj(holder, 'aerodynamic_drag', 'F22Pylon%sDrag' % side, Body=body_name, X0=vec3([1.0, 0.0, 0.0]),
-            R0=vec3([0.2, y, S.TANK_TOP_Z + 0.15]), Area=0.04 * r_shell)] + t_dyn
-    ferry_gfx += t_gfx
+# (1.0) the four wing stations (stations_f22): tank shell and pylon each a light body on its ejector rack, their
+# masses in a station tank per station, the drag of each hanging piece; their missiles are weapons_f22's above
+ferry_sys, ferry_gfx = stations_f22.addon(obj, holder, weapons_f22.missiles())
 ad = os.path.join(OUT, 'stores')
-write_option(ad, 'Stores: missiles and ferry tanks, loaded on the ground', 'default', tags='stores')
-tmd.save(addon_file(stores_clock + combat_sys + ferry_sys, combat_gfx + ferry_gfx, combat_snd),
+write_option(ad, 'Stores: missiles, wing stations and tanks, loaded in the cockpit', 'default', tags='stores')
+# (the stations first: the stations' missiles have their racks on the pylons' bodies)
+tmd.save(addon_file(stores_clock + ferry_sys + combat_sys, ferry_gfx + combat_gfx, combat_snd),
          os.path.join(ad, 'system.tmd'))
-# the ground equipment test add-on (2026-11-27) is in the base aircraft now (ground_f22.configs)
-if os.path.isdir(os.path.join(OUT, 'ground')):
-    shutil.rmtree(os.path.join(OUT, 'ground'))
-for old in ('load_combat', 'load_ferry', 'combat', 'ferry', 'combat_ferry', 'zz_test_mass'):
-    # the stage 6 add-ons and load repaints, and the mass test, gone (0.9.2)
-    if os.path.isdir(os.path.join(OUT, old)):
-        shutil.rmtree(os.path.join(OUT, old))
 # community liveries (liveries_f22.py: their own colour maps, written there) - one entry each, the load is picked in
 # the cockpit (loads_f22)
 import liveries_f22

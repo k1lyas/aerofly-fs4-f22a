@@ -13,47 +13,70 @@ F-22 yet.
 | PMFD (centre) | map: route, airports, beacons (HSI) |
 | Left / right / lower MFD | ENG / FUEL / FCS by default; the MENU key (bottom, middle) lists the pages |
 
-**MFD pages** (MENU), in groups: along the top navigation and flying - HSI, SA, ADI, HUD (repeater), APPR (approach);
-on the right the aircraft's systems - ENG, FUEL, FCS (flight controls), SYS (automation and power) and the hidden FAIL
-(see Failures); on the left the mission - SMS (stores: bays, missiles, tanks), STAT (status), FPAS (range), CHK
-(checklists); MENU at the bottom. There are no dummy keys on the pages: what has a label works. On the right MFD's
-menu, **AUTO** (bottom, right of MENU; boxed when on, off at start) lets that screen follow the flight: the checklist
-when parked with the brake set, APPR when the gear goes down in the air, FUEL when it comes up.
+**MFD pages** (MENU), in groups: along the top navigation and flying - HSI, FAIL (see Failures), ADI, HUD (repeater),
+APPR (approach); on the right the aircraft's systems - ENG, FUEL, FCS (flight controls), SYS (modes); on the left
+the mission - SMS (stores: stations, bays, missiles, tanks), STAT (status), FPAS (range), CHK (checklists); MENU at
+the bottom.
+There are no dummy keys on the pages: what has a label works. SA (compass only) is reached from the HSI page.
+
+**AUTO** (bottom, right of MENU; boxed when on), on the left, right and lower MFD, each its own: as the flight
+enters a phase, the screen opens the page for it - and when you switch the screen on (battery and its MODE knob), it
+opens the page of the phase it is in. A page you pick by hand stays until the next phase. After a cold start AUTO is
+off - switch it on yourself on the screens you want it on; on a start with the engines running or in the air it is on.
+
+| Phase | Left MFD | Right MFD | Lower MFD |
+|---|---|---|---|
+| Cold start (on the ground, engines off) | ENG | CHK START | STAT |
+| Before take-off (on the ground, an engine running) | ENG | CHK T/O | FCS |
+| Take-off (airborne, gear still down) | ENG | FUEL | FCS |
+| Flight (gear up) | ENG | FPAS | STAT |
+| Combat (MASTER ARM to ARM) | SMS (always) | - | FCS (STAT again at SAFE) |
+| Approach (gear down in the air after it was up) | ENG | APPR | CHK LAND |
+| After landing (on the ground after flying) | ENG | CHK LAND | STAT |
+| Parked after the flight (brake set, stopped) | ENG | CHK SHUT | STAT |
+
+The upper UFDs and the centre map never change by themselves.
 
 - **FUEL:** the upper two arrows on the right set BINGO, the lower two JOKER (shown beside them), 100 lb a press.
   JOKER is the fuel to end the fight and turn for home (5000 lb at start, BINGO 3000).
-- **FPAS:** at the present fuel flow and ground speed: fuel (in the fuel colour), JOKER, BINGO, fuel above BINGO, flow,
-  time and range to BINGO, miles per 1000 lb; below it the next waypoint with distance, time and fuel there; at the
-  bottom the wind (direction and speed, *untested*).
+- **FPAS:** will the fuel do, at the present fuel flow and ground speed: fuel (in the fuel colour), flow, fuel above
+  BINGO, time and range to BINGO, time and range to empty, miles per 1000 lb; below it the next waypoint with distance,
+  time and fuel there; at the bottom the wind (direction and speed, *untested*). JOKER and BINGO themselves are on
+  FUEL and the right UFD.
 - **ENG:** either side of the title a round N2 gauge per engine (the figure inside, the arc full at 100 %); below, each engine's state (OFF, MOTOR, START, RUN, FADEC = stopped by its FADEC switch, WMILL = windmilling,
   SEIZED; FIRE in red while it burns), N1 %, EGT °C, fuel flow lb/h, thrust kN, nozzle %, oil psi, vibration;
   below, the APU and the inlet temperature, and the aircraft as a whole: GW (gross weight, lb: empty + fuel + missiles
-  and tanks), THR (both engines' thrust, kN) and T/W (thrust to weight). Top keys: L FIRE / R FIRE.
+  and tanks), THR (both engines' thrust, kN) and T/W (thrust to weight). The fire keys: L FIRE at the top of the left
+  column, R FIRE at the top of the right one, DSCH two keys below each when it can be used (see Failures, FIRE).
 - **STAT:** the systems in one grid - BATT, APU, GEN L/R, HYD, A/T, AP, GCAS, VEC, DIR, BAY, GEAR, HOOK, P BRK,
   CANOPY, NAV, FORM, LDG, TAXI, BIT. White = off, green = on, amber = fault (a generator or hydraulics down, running
   on the battery, the canopy open in the air; DIR is amber whenever it is on).
 - **APPR:** IAS, angle of attack, pitch, flight path angle, vertical speed, radar altitude; on the right the angle of
   attack cue against the 8.5° the autothrottle holds with the gear down - FAST (below 7.5°), ON SPD, SLOW (above
   9.5°); below, gear (UP / TRANS / DOWN), speed brake, A/T, hook.
-- **FCS:** each surface left and right: deflection in degrees and status (OK, DEGD = one hydraulic system, HYD = no
-  pressure, JAM, LOST); hydraulic pressure; FCS mode, vectoring, nozzle angle, vector authority, pitch rate; g limit,
-  angle of attack, g and its peak. Keys on the left: DIR (direct FCS mode), VEC (thrust vectoring on / off).
-- **SYS:** autothrottle (mode, target, step), Auto-GCAS (on / off, floor), generators, APU, battery, alternate gear.
-  Keys on the left: GCS (Auto-GCAS), ALT GR (alternate gear extension); on the right A/T and the arrows and step for
-  its target.
-- **HSI:** TCN, ILS, WPDSG, SCALE; link to SA. **ADI:** link to HSI. **SA:** scale and compass, no other aircraft and
-  no map; link to HSI.
-- **CHK:** four lists picked by the left keys - START (cold start), T/O, LAND, SHUT. A line whose switch the
+- **FCS:** the state only, no keys - each surface left and right: deflection in degrees and status (OK, DEGD = one
+  hydraulic system, HYD = no pressure, JAM, LOST); hydraulic pressure; the limits: g limit, angle of attack, pitch
+  rate; g and its peak.
+- **SYS:** every mode, each beside its key. Left: **DIR** (the FCS mode, see "Direct mode"), **VEC** (thrust
+  vectoring on / off, with the nozzle angle and the vector's authority), **GCS** (Auto-GCAS and its floor), **ALT GR**
+  (alternate gear extension); right: **A/T**, the arrows and **STEP** for its target. Generators, APU and battery are
+  on STAT (the APU also on ENG).
+- **HSI:** TCN, ILS, WPDSG, SCALE; link to SA. **ADI:** link to HSI. **SA** (from HSI only): scale and compass, no
+  other aircraft and no map; link to HSI.
+- **CHK:** four lists picked by the left keys - START (cold start), T/O, LAND, SHUT (with AUTO the list follows the
+  phase too). Each line: the item on the left, its setting on the right; **>** marks the first line not done yet,
+  under the list how many are done (7 / 13). A line whose switch the
   aircraft can read turns from white to green once it is done (BATT on, APU running, canopy closed, CNI / ACP,
   display modes and HUD, generators, FLCS BIT, lamp test, lights, gear down, ICAWS clear...); notes are grey, what is
   automatic (TRIM AUTO) is green at once.
 
 **ICAWS** (only what is active is lit): FUEL LOW, BINGO, JOKER, OVERSPD, GEAR SPD, L GEN, R GEN, PARK BRK, CANOPY,
-SPD BRK, FLAPS, AP OFF, ANTISKID, BAY OPEN, BRK ACC, FCS, PULL UP, OVER G, AOA, GCAS, A/T and the failure cautions.
+SPD BRK, FLAPS, AP OFF, ANTISKID, BAY OPEN, BRK ACC, FCS, PULL UP, OVER G, AOA, GCAS, A/T, REFUEL (ground
+refuelling) and the failure cautions (L / R VIB, EXT FUEL, HUNG, FCS DEGD and others: see Failures).
 OVERSPD comes faster than 780 KCAS (the structure's limit is 800, rudder flutter starts over it); GEAR SPD with a gear
 down faster than 280 KCAS (it is damaged from 300). A new caution blinks
 until you acknowledge it with the left one of the three keys under the left UFD (MASTER CAUTION reset, RESET on the screen); then it is
-steady until its cause is gone. SPD BRK, FLAPS, PARK BRK, BAY OPEN, PULL UP, AOA, GCAS, A/T, JOKER are advisories and do
+steady until its cause is gone. SPD BRK, FLAPS, PARK BRK, BAY OPEN, PULL UP, AOA, GCAS, A/T, JOKER, REFUEL are advisories and do
 not blink. On a cold start L GEN / R GEN blink at once: that is normal, acknowledge them.
 
 **NAV** (right UFD, third page): the local time top left; the next waypoint of the Aerofly route (name, distance in NM, time in minutes), the
@@ -66,18 +89,23 @@ The aircraft stands as on the ramp: canopy open, every weapon bay open, the nozz
 open on the ground until the engine reaches idle, and close as it does; in the air they never park). Close the bays
 on the SMS page once the engines run (the doors need hydraulic pressure).
 
-**Ground equipment** (on a ground start with both engines off): the boarding ladder at the left sill, chocks at every
-wheel, red plugs in the intakes and black ones in the nozzles, covers on the nose probes, locks across the flaperons',
-ailerons' and stabilators' gaps, the hook's safety pin, gear pins and the AIM-9X seeker caps (when loaded) with REMOVE
-BEFORE FLIGHT streamers, a ground power cart with its cable, a fire extinguisher, a tool cart and a munitions trailer
-(two AIM-120C and two AIM-9X on it with the CLEAN load, empty with COMBAT or FULL). The crew takes it away as you go:
+**Ground equipment** (a Cold and Dark start at a parking position: on the ground, both engines off): the boarding
+ladder at the left sill, chocks at every wheel, red plugs in the intakes and black ones in the nozzles, covers on the
+nose probes, locks across the flaperons', ailerons' and stabilators' gaps, the hook's safety pin, gear pins and the
+AIM-9X seeker caps (when loaded) with REMOVE BEFORE FLIGHT streamers, a ground power cart with its cable, a fire
+extinguisher, a tool cart, an R-11 refueller, an MJ-1C lift truck ("jammer"), two munitions trailers and two missile
+stands. With the bays empty the trailers and stands hold a full internal load (6 AIM-120C and 2 AIM-9X) waiting to be
+loaded; with missiles in the bays they are empty. The crew takes it away as you go:
 - canopy closing: 1.5 s later the ladder is laid down and dragged to the power cart;
-- APU starting: plugs, probe covers, locks and the hook pin come off and are laid on the ramp;
+- APU starting: the intake and exhaust plugs are pulled out and laid beside the tool cart; probe covers, locks, the
+  hook pin and the AIM-9X seeker caps come off;
 - APU running 3 s: the power cable is unplugged and coiled on the cart. Until then the cart is real ground power -
   with BATT on it feeds the aircraft without the APU;
-- parking brake released: chocks and gear pins go, and so does anything still on the aircraft.
-Everything stays on the ramp when you taxi away. With the engines running at the start there is none; with the APU
-already running, the plugs, covers and cable are already off.
+- parking brake released: the chocks are pulled out and laid beside the tool cart, the gear pins go, and so does
+  anything still on the aircraft.
+Everything stays on the ramp when you taxi away, and is gone once you take off. For a full set at the end of a flight
+start a new flight there (Cold and Dark at a parking position); to refuel anywhere on the ground see Fuel. With the
+engines running at the start there is none; with the APU already running, the plugs, covers and cable are already off.
 
 1. BATT on (two positions, ON / OFF; with engines and APU off, OFF takes all power from the aircraft).
 2. APU on, about 4 s to come up: the displays get power, ICAWS shows L GEN / R GEN.
@@ -93,6 +121,7 @@ already running, the plugs, covers and cable are already off.
 
 Throttles with the mouse: left button moves one lever, right button both (ranges: "Throttle and engine ratings").
 On a cold start the cockpit lights (CONSOLE, INST PNL, FLOOD) are at zero: at night turn them up once there is power.
+The MFDs come up with AUTO off (see Displays).
 
 ## Flaps and trim
 
@@ -115,7 +144,7 @@ logic needs them). A page goes back to the empty one by itself after 30 s.
 | IFF | **XPDR** - transponder on / off (colon = on; as UNDO); the code: digits → MRK |
 | ALT | BALT, RALT (as under A/P); ALOW: threshold of the ALTITUDE call, digits in feet → MRK |
 | HUD | NORM / REJ1 / REJ2 - declutter levels of the HUD; BARO / RALT - which altitude the HUD shows *(untested)* |
-| OTHR | **LOAD** (the load, see Stores), **A/T** (the autothrottle, see Autothrottle), ADF2 (second ADF); failure codes (see Failures): digits → MRK |
+| OTHR | **LOAD** (the load, see Stores), **A/T** (the autothrottle, see Autothrottle), ADF2 (second ADF), **REFUEL** (ground refuelling, see Fuel) |
 | COM1 / COM2 | frequency: digits → MRK (the `:FREQ` hint) *(radios change almost nothing in Aerofly)* |
 
 STPT and DVR do nothing: Aerofly sequences the route by itself.
@@ -154,10 +183,26 @@ digits → **MRK** → **UNDO** (ON). The HSI shows bearing and distance to the 
 
 ## Fuel
 
-The fuel burn is real (Aerofly has none, it is built into the aircraft): the fuselage tanks (TK1/TK4) empty first,
-then the wing tanks, the feed tanks last; at zero the engines stop. Remaining fuel: FUEL page and right UFD; FUEL
-LOW / BINGO on ICAWS. Changing the fuel in the menu during a flight restarts the count. The aircraft's mass does not
-change as internal fuel burns (the simulator sets it).
+The fuel burn is real (Aerofly has none, it is built into the aircraft): the external tanks on the wing stations go
+first (all together), then the fuselage tanks (TK1/TK4), then the internal wing tanks, the feed tanks last. What one side
+lacks is taken from the other, and both engines run while either feed tank has fuel; at zero they stop together.
+Remaining fuel: FUEL page and right UFD; FUEL LOW / BINGO on ICAWS. Changing the fuel in the menu during a flight
+restarts the count. The aircraft's mass does not change as internal fuel burns (the simulator sets it); it does go
+down with the external tanks' fuel.
+
+**Ground refuelling** (from an R-11 truck): ICP **OTHR → REFUEL → 25% / 50% / 75% / 100%** of the full capacity with
+the load carried (internal tanks + the external tanks hanging), **STOP** to stop. Anywhere on the ground: the aircraft stopped,
+the parking brake set. An R-11 appears on the right with its hose to the receptacle in the right main gear well,
+with a fire extinguisher, a tool cart, chocks at every wheel and a ground wire (at the spot of a cold start, the R-11
+already standing there). After 20 s the fuel flows, about 25 kg/s (55 lb/s), into the internal and external tanks
+together - up to full, past what the menu set. It works with the engines running, as the real F-22's hot pit
+refuelling: the throttle above idle or MASTER ARM at ARM pauses it, releasing the brake ends it. ICAWS shows REFUEL,
+the ICP a colon at the percentage chosen, the bottom of the FUEL page its state: CONNECTING, NN% FLOWING, PAUSED:
+THROTTLE / MASTER ARM, COMPLETE, STOPPED. When it is done the hose comes off; the rest goes when you release the brake.
+Limits: the mass does not follow the fuel taken on (as with the burn); the equipment stands on the plane the wheels
+stand on - on a flat ramp as on the ground, on a curved runway (Courchevel) the R-11, 13.6 m away, can float a little
+off it; it does not see buildings or grass beside the aircraft. Where the F-22's receptacle is was not published: it
+is placed after servicing videos.
 
 Typical fuel flow: cruise M 0.85 at 40 000 ft - about 6900 PPH (71 nm per 1000 lb); supercruise M 1.5 at 34 500 ft -
 about 20 700 PPH (42 nm); full afterburner M 2.2 at 34 000 ft - about 160 000 PPH (all internal fuel in 7 minutes).
@@ -174,8 +219,9 @@ The POWER ring of the game's interface shows the throttle position, not thrust a
 | 97-100 % | at the stop | full afterburner |
 
 RPM hardly rises in afterburner, as on the real engine: read the afterburner from fuel flow FF, nozzle NOZ and the
-flame. Speeds: military power at 34 000 ft gives about M 1.5 (no afterburner, slow to get there), afterburner M 2.2-2.25;
-low down the afterburner holds about 800 kt (M 1.21 at sea level).
+flame. Speeds: military power at 34 000 ft gives about M 1.5 (no afterburner, slow to get there), afterburner M 2.25
+at 35 000 ft; low down the afterburner holds about 800 kt calibrated. The airspeed shown is a real calibrated
+airspeed, supersonic too.
 
 ## Thrust vectoring and direct mode
 
@@ -183,7 +229,7 @@ The nozzles follow the stick by themselves, ±20° in pitch. On the ground with 
 95 and 125 kt and fades out towards 10° of pitch; at idle the nozzles follow the stick at any speed (a check). You
 can see the nozzles from outside: stick back, the flap ends go up.
 
-**Direct mode** (a wish of ours; the real F-22 has nothing like it): the DIR key on the FCS page. The stick bypasses
+**Direct mode** (a wish of ours; the real F-22 has nothing like it): the DIR key on the SYS page. The stick bypasses
 the F/A-18's laws and their protections: at low speed it commands pitch rate, at high speed it also moves the
 stabilators directly. It comes in and goes out smoothly over 2 s; FCS is lit on ICAWS. At high speed full back stick
 breaks the aircraft: the wings come off at 13.5 g (see "Structure").
@@ -218,7 +264,13 @@ ALOW threshold gear up (200 ft by default), BINGO, OVER G. Over the ILS markers 
 has markers for the airport. When Auto-GCAS triggers a short tone sounds *(untested)*. The VOX knob on the RADIO VOL
 panel (right console) sets their volume; at OFF it mutes voices and tones.
 
-**Cockpit noise:** a soft airflow with airspeed, buffet at high angle of attack and g *(untested)*.
+**Cockpit noise:** a soft airflow with airspeed, buffet at high angle of attack and g.
+
+**Feeling the g:** from about 18° angle of attack (where the F-22's tail buffet begins in flight test) the airframe
+buffets - a fine buzz at first, lower and harder towards the edge, with a jolt every second or two - and the cockpit
+rattles; your view shakes with it (the pilot's head rides on a stiff mount and sinks a little under g). You hear your
+breathing in the mask from 2.5 g, quicker from 5 g, louder with engine power so it stays heard in afterburner; the
+anti-g suit fills on a pull above 2 g and vents as you unload (a steady pull and small wobbles are silent).
 
 ## Map
 
@@ -229,8 +281,12 @@ rocker there, which this aircraft does not need); on the OTHR → A/T page with 
 ## Night lighting
 
 INTERIOR LIGHTS panel on the left console: **MFD** - brightness of all MFDs, **INST PNL** - lettering of the front
-panel and the ICP keys, **CONSOLE** - lettering of the side consoles, **FLOOD** - general cockpit light. Needs power
-(battery). The game's cockpit light commands turn the same knobs.
+panel, the ICP keys and the keys round the MFDs, **CONSOLE** - lettering of the side consoles, **FLOOD** - general
+cockpit light. Needs power (battery). The game's cockpit light commands turn the same knobs.
+
+The **DAY / NIGHT** toggle sets the lettering's colour: white by day, NVIS green at night. It does nothing else (the
+HUD keeps its brightness; the screens have their own mode knobs, see Brightness). By day in the sun the lit lettering
+hardly shows, as in a real cockpit.
 
 ## Brightness
 
@@ -256,53 +312,74 @@ thumbwheel with the mouse wheel or by dragging, 20 clicks over its range:
 LDG/TAXI LIGHT switch (left console, at the gear handle): forward LDG, middle OFF, aft TAXI. Drag with the mouse.
 The lights work only with the nose gear down.
 
-## Stores: bays, missiles, tanks, refuelling
+## Stores: stations, bays, missiles, tanks
 
 **The livery** is chosen in the aircraft menu: USAF and six community liveries (USAF squadrons and fictional schemes;
-authors in CREDITS.md). The aircraft starts clean.
+authors in CREDITS.md), and any you make yourself (LIVERIES.md). The aircraft starts clean.
 
-**The load** is chosen in the cockpit, four of them: **CLEAN** - empty bays; **COMBAT** - 6 AIM-120C in the main bay
-and 2 AIM-9X in the side bays (157 / 85 kg each); **FERRY** - two 600 US gal tanks on pylons; **FULL** - both.
-- **ICP: OTHR → LOAD** - the arrow at a load sets it at once, anywhere, in the air too (colon = the current one): the
-  way to start with a load on the runway or in the air.
-- **SMS → LOAD** (right column) - round CLEAN → COMBAT → FERRY → FULL, on the ground with the parking brake set only
-  (the engines may run), as the ground crew would.
+**Where stores go:** the three weapon bays (6 AIM-120C in the main bay, an AIM-9X in each side bay; 157 / 85 kg each)
+and four wing stations, **LO LI RI RO** from left to right. Each station takes one of: **NONE** (clean wing),
+**TANK** (a 600 US gal tank on its pylon), **2x120** (a missile pylon with two AIM-120C on LAU-128 rails), **T+120**
+(the tank pylon with a rail on each side wall: a tank and two AIM-120C). In service the F-22 flies clean or with two
+tanks; the other fits show what the stations could carry.
 
-Missiles fired and tanks jettisoned do not come back either way: to rearm, choose the livery again (the aircraft
-reloads where it is, clean), then LOAD. Tanks hung where there were none come full; tanks already hanging (FERRY →
-FULL) keep what is in them.
+**The load** is chosen in the cockpit:
+- **ICP: OTHR → LOAD** - the presets, set at once, anywhere, in the air too (colon = the current one): **CLEAN** -
+  nothing; **COMBAT** - the bays full; **FERRY** - tanks on LI and RI; **FULL** - both; **MAX** - the bays full and
+  T+120 on all four stations (4 tanks, 16 missiles). The way to start with a load on the runway or in the air.
+- **SMS → LOAD** - station by station, on the ground with the parking brake set only (the engines may run), as the
+  ground crew would: the top key over a station steps its fit (NONE → TANK → 2x120 → T+120), the middle top key
+  **BAYS** loads or empties the bays, **SYM** (left, boxed = on) sets the mirror station too. The preset then reads
+  CUSTOM.
 
-**SMS page** (stores) on any MFD: MENU → upper left key **SMS**.
-- Left keys **LFT / CTR / RGT** open and close each bay (boxed = commanded open), **ALL** all of them (if all are
-  closed: open, otherwise close).
-- Right keys: **120 / 9X** select the missile (boxed), **LOAD** the load (above), **REL** releases the next one, **S-J** jettisons the tanks.
-- In the middle: what is still in each bay and its door state (CLSD / MOVE / OPEN), **STATUS**, the tanks, **LOAD** (the load).
-- Under the table the aircraft from above (from our model): the bay doors (solid frame closed, dashed moving, thick
-  with the doors marked open), each missile while it is aboard, the tanks while they hang. While any bay is not
-  closed, ICAWS shows **BAY OPEN**. The side bays swing the AIM-9X out on its launcher with the doors. Needs power.
-  Open bays add no drag.
+Missiles fired and stores jettisoned do not come back either way: to rearm, choose the livery again (the aircraft
+reloads where it is, clean), then load. Tanks hung where there were none come full; tanks already hanging keep what is
+in them. Every store weighs what the real one does (pylons, rails and tank shells: our estimates), moves the centre
+of gravity and has its own drag; GW on the ENG page counts them.
+
+**SMS page** (stores) on any MFD: MENU → upper left key **SMS**. On top the aircraft from the front: the four
+stations under the top keys and the fuselage with its bays - each pylon, tank and missile while it is aboard, the bay
+doors open or shut. Below: how many AIM-120C, AIM-9X and tanks are left, **STATUS** and the load's name. The bottom
+keys pick the mode, **STRS / JETT / LOAD** (boxed = the one shown). Under the picture an amber note says what is wrong
+and what to do; green when the next press does it.
+- **STRS** (stores): left keys **LFT / CTR / RGT** open and close each bay (boxed = commanded open), **ALL** all of
+  them (if all are closed: open, otherwise close); right keys **120 / 9X** select the missile (in a box), **REL**
+  releases the next one. While any bay is not closed, ICAWS shows **BAY OPEN**; open bays add drag. The side bays
+  swing the AIM-9X out on its launcher with the doors. Needs power (the doors also hydraulic pressure).
+- **JETT** (selective jettison): the top key over a station steps what goes - **TANK** (the tank alone), **PYL**
+  (the pylon with everything on it), nothing; **BAYS** marks the bays' missiles (they are ejected unlit). Then MASTER ARM to
+  **ARM** and **REL**: the marked stores go, inner stations first, 0.1 s apart. In the air only.
+- **LOAD**: see above.
 
 **Missile release (for the pictures - no targets, no guidance):** MASTER ARM (front panel, right of EMER JETT) to
-**ARM** (the left MFD turns to SMS; SAFE puts ENG back), in the air, select **120** or **9X**, then **REL** or the key assigned to **Strobe** in the game's control
-settings (the F-22 has no strobe lights). The bay opens by itself; an AIM-120C is thrown down by its ejector and lights
-its motor a moment later, an AIM-9X leaves its rail forward with the motor lit. The missile flies on along its axis on
-its own thrust (about 6 s for the AIM-120C, 5 s for the AIM-9X, estimates), holding its line as if guided; about 10 s
-after the launch, or when it comes near the ground or water, it vanishes (launched in a manoeuvre it steadies at
-once instead of tumbling); the bay closes
-again 1.5 s after the launch. You hear the motor light and roar away (muffled in the cockpit). One launch at a time. **STATUS:** SAFE (MASTER ARM off), GND (on the ground), LAUNCH,
-EMPTY (none of the selected kind left), READY. The motor glows; there is no smoke trail - the game has nothing to draw
-one with.
+**ARM** (the left MFD turns to SMS; SAFE puts ENG back), in the air, select **120** or **9X**, then **REL** or the key
+assigned to **Strobe** in the game's control settings (the F-22 has no strobe lights). The AIM-120C on the wing
+stations go first, outer to inner, left and right in turn, forward off their rails with the motor lit; then the bays:
+the bay opens by itself, an AIM-120C is thrown down by its ejector and lights its motor a moment later, an AIM-9X
+leaves its rail forward with the motor lit. The two AIM-120C on the sides of a tank pylon cannot fire while the tank
+hangs (the page says so; jettison the tank to use them). The missile flies on along its axis on its own thrust (about
+6 s for the AIM-120C, 5 s for the AIM-9X, estimates), holding its line as if guided; about 10 s after the launch, or
+when it comes near the ground or water, it vanishes (launched in a manoeuvre it steadies at once instead of
+tumbling); a bay closes again 1.5 s after the launch. You hear the motor light and roar away (muffled in the
+cockpit). One launch at a time. **STATUS:** SAFE (MASTER ARM off), GND (on the ground), LAUNCH, EMPTY (none of the
+selected kind left), READY. The motor glows; there is no smoke trail - the game has nothing to draw one with.
 
-**Ferry tanks:** their fuel goes first; the FUEL page shows what is left in them under the wing tanks, **EXT L /
-EXT R** (lb). **Jettison:** the **EMER JETT** button (left edge of the front panel, left of MASTER ARM), **S-J** on the
-SMS page, or the key assigned to **Hook** in the game's control settings (the gliders' tow release) drops both tanks
-with their pylons, as on the F-22. In the air and with power only; on the ground it is locked. Each tank is pushed off
-by the pylon's ejector and falls by itself with its own mass and drag; its fuel leaves the count. To get the tanks
-back change the livery, then LOAD. The aircraft's mass (and GW on the ENG page) goes down with the ferry fuel as it
-burns; missiles and tanks weigh what the real ones do, and a jettisoned tank takes its mass with it.
+**External tanks:** their fuel goes first; the FUEL page shows what is left in them under the wing tanks, **EXT L / EXT
+R** (lb).
+
+**Jettison**, as on the F-16 and F/A-18:
+- **EMER JETT** (left edge of the front panel, left of MASTER ARM) is guarded: the first press lifts the cap; press
+  again and hold - at 2 s every tank goes, at 5 s every pylon with all it carries (its missiles fall unlit). No MASTER
+  ARM needed. The cap drops by itself 10 s after you let go. The key assigned to **Hook** in the game's control
+  settings (the gliders' tow release) is the same button: a press lifts the cap, the next one held drops - so you can
+  watch them go from outside.
+- **SMS JETT** page: what is marked, with MASTER ARM at ARM and REL (above).
+In the air and with power only; on the ground nothing goes. A tank is pushed off by the pylon's ejector and falls by
+itself with its own mass and drag; its fuel leaves the count, and it takes its mass and drag with it. A wing torn off
+takes its stations along.
 
 **Air refuelling (for looks):** left edge of the front panel under EMER JETT: the AAR switch opens the receptacle
-door behind the cockpit, the knob is its light. Aerofly has no air refuelling.
+door behind the cockpit, the knob is its light. Aerofly has no air refuelling. Ground refuelling: see Fuel.
 
 ## Outside view
 
@@ -311,50 +388,59 @@ from outside). Without power the pictures go dark with the screens.
 
 ## Failures (FAIL page)
 
-A hidden instructor page. To open it: on the ICP press **OTHR** (or use the empty ICP page), type **9900** and press
-**MRK** - the right MFD shows FAIL at once, and the menu of every MFD keeps a **FAIL** link at the bottom right. In the
-same way **9999** switches COND on and off without the FAIL page. Left: ▲▼ cursor, **SEL** breaks
-the selected item now (or repairs it). Right: **RAND** - one random failure in 1-15 minutes (you know neither which
-nor when), **COND** - failures caused by how you fly (**on from the start**; this key turns it off), **RST** -
-repair everything, **PAGE** - second page.
+The instructor page: **MENU → FAIL** (top row, second key) on any MFD. Two columns of failures, OK / FAIL. Left keys:
+▲▼ move the cursor, **SEL** breaks the selected item now (or repairs it). Top keys over each column: **TOP** / **MID**
+put the cursor on its first / seventh line. Right keys:
+- **RAND** - a window, each press the next: OFF / 3 / 5 / 10 / 15 / 30 min. One failure at random at a random moment
+  in that window - you know neither which nor when. Its clock runs in quiet flight only (in the air, gear up for a
+  minute): it stands still on take-off, approach and landing (the page reads **WAIT**, while it runs **ARMED**). Only
+  a failure that can show with your load is picked (no EXT FUEL without tanks); common ones more often than rare ones.
+  A gear, tyre or brake failure shows when you lower the gear or land. After the failure RAND is OFF again.
+- **COND** - failures caused by how you fly (**on from the start**; this key turns it off).
+- **RST** - repair everything. **PAGE** - the second page (the cursor runs over both).
 
 | Failure | What you see | What to do |
 |---|---|---|
 | L/R GEN | ICAWS L GEN | GEN off and on again: it comes back |
 | GEN ARC | L GEN, then HYD | **do not touch GEN**: a restart sets the left side on fire. Land |
-| L/R HYD | HYD, pressure falls within a minute | both systems move the surfaces - hardly felt in flight. **R HYD** (utility): the gear does not retract, extension by free fall (lever down), brakes on the accumulator only (about 8 s of full braking), no nose wheel steering: long runway. **L HYD**: the bay doors stay as they are |
+| L/R HYD | HYD, pressure falls within a minute | both systems move the surfaces - hardly felt in flight. **R HYD** (utility): the gear does not retract, extension by free fall (lever down), brakes on the accumulator only (about 8 s of full braking), no nose wheel steering: long runway, hook. **L HYD**: the bay doors stay as they are |
 | L/R BLEED | ICAWS BLEED; at full power the EGT of that side is about 35° higher | throttle below 70 % (EGT comes back), descend; at full power a fire after a minute |
-| OBOGS | ICAWS OBOGS | below 10 000 ft: backup oxygen for 10 min, then OXY LOW |
 | L/R OIL | OIL 0; then VIB rises on the ENG page (from about 1.4 to 3+ in 50 s), EGT after it | shut the engine down (FADEC) - about 60 s at full power, 90 s at idle. Seized: L/R SEIZED, RPM 0, a restart is useless |
 | L/R AB | no afterburner | fly at MIL |
 | NOZZLE | ICAWS NOZZLE | the nozzles are frozen: no vectoring |
 | FUEL LK | nothing, the fuel just goes faster | compare FUEL / FPAS, nearest airport |
-| L MFD / PMFD | the screen is dark | use the pages on the other screens |
-| ANTISKD | ICAWS ANTISKID | brake gently |
+| EXT FUEL | ICAWS EXT FUEL; on FUEL the wing tanks stop going down, the internal fuel goes faster, FPAS shows less | the tanks' fuel is trapped, their weight and drag stay: jettison them (SMS JETT) or make the base on internal fuel |
+| MFD | one screen (left, right, lower MFD or PMFD) goes dark | use the pages on the other screens |
+| ANTISKD | ICAWS ANTISKID | brake gently, hook |
 | L/R FLAME | L/R ENG, RPM falls | FADEC off (or throttle to cut-off), APU START, FADEC NORM, throttle forward; MOTOR if needed |
-| L/R FIRE | red FIRE; the engine runs, after 50 s of fire VIB rises | ENG page: **L FIRE** (left column, top) / **R FIRE** (right column, top). First press shuts this engine's fuel (the engine stops, the key is boxed and reads DSCH), second press fires the bottle: the fire is out. One bottle for both sides; without a bottle the key reads FUEL - a press gives the fuel back (start as after a flameout). Burning: after 40 s no hydraulics on that side, 80 s the engine seizes, 150 s the fire reaches the other hydraulic system. Two fires at once: you can put out one |
+| L/R FIRE | red FIRE and the voice; the engine runs, after 50 s of fire VIB rises | ENG page: **L FIRE** (left column, top) / **R FIRE** (right column, top). FIRE shuts this engine's fuel off (the engine stops, the key is boxed) and brings up **DSCH** two keys below: it fires the bottle, the fire is out. FIRE again gives the fuel back (to undo, or to restart as after a flameout). One bottle for both sides: once it is used DSCH is gone. A line under the table says the next step. Burning: after 40 s no hydraulics on that side, 80 s the engine seizes, 150 s the fire reaches the other hydraulic system. Two fires at once: you can put out one - eject |
 | PITOT | the airspeed lies: rises in a climb, falls in a descent (to 0), AIR DATA after 8 s. Every speed display, the A/T and the FCS gains are wrong | fly by angle of attack and thrust, ground speed is on the map; do not engage A/T |
 | DUAL ENG | both engines stopped | air start on the APU. Until then the windmilling engines keep the hydraulic pressure but turn the pumps slowly: the surfaces move slowly, the aircraft answers late and can drop a wing; a running APU adds some flow. Out of fuel there is no restart |
+| L/R STAB | ICAWS FCS DEGD, JAM on the FCS page: one stabilator stuck where it stood | the flight controls fly on with the other stabilator, the ailerons and the nozzles: fly gently, land |
+| BIRD | a bang in one engine, it hunts and shakes (L / R VIB, VIB on ENG) | below about 80 % N2 it holds; at full power it seizes in about a minute. Land, spare that engine |
+| HUNG | when you jettison, one station (at random, one that carries something) stays: ICAWS HUNG, on SMS "LO STORE HUNG" | the asymmetric weight stays: keep its mirror station on, no hard manoeuvres, land with it |
+| BAY DOOR | one bay's door (at random), once it opens, does not close: BAY OPEN | the open bay has drag (the main bay about 13 %): less speed and range, land |
 
-**FAIL page 2** (PAGE key; the cursor runs over both pages), landing gear: **L / R / N GR UP** - the up-lock does not
-release (a retracted leg stays in its bay; **ALT GR** on the SYS page is the alternate extension: the locks let go,
-the gear comes down and stays down until RST); **L / R / N DNLK** - the down-lock does not hold: amber lamp, the leg
-folds under weight; **NWS** - nose wheel steering lost, the wheel centres; **L / R BRAKE** - that side's brake and
-parking brake are gone; **L / R WHL SZ** - a wheel is seized: it drags, and a long skid at speed bursts the tyre;
-**L / R / N TIRE** - the tyre bursts at once. At the bottom TD SIDE: sideways speed of the last touchdown, kt.
+**FAIL page 2**, landing gear and stores: **L / R / N GR UP** - the up-lock does not release (a retracted leg stays in
+its bay; **ALT GR** on the SYS page is the alternate extension: the locks let go, the gear comes down and stays down
+until RST); **L / R / N DNLK** - the down-lock does not hold: amber lamp, the leg folds under weight; **NWS** - nose
+wheel steering lost, the wheel centres; **L / R BRAKE** - that side's brake and parking brake are gone; **L / R WHL
+SZ** - a wheel is seized: it drags, and a long skid at speed bursts the tyre; **L / R / N TIRE** - the tyre bursts at
+once; **HUNG**, **BAY DOOR** (above). At the bottom TD SIDE: sideways speed of the last touchdown, kt.
 
 **COND** (failures from how you fly): gear down above 300 kt for 3 s - damaged, does not retract (GEAR); less than
 -0.5 g for 30 s - both engines stop; more than 60° angle of attack below 60 kt in afterburner for 3 s - one engine
-stalls; heavy braking heats the brakes (BRK HOT) and they fade, cooling takes about 10 minutes; above about 820 kt -
-rudder flutter (a hum, yaw shake): slow down or a fin comes off; touchdown at more than 600 ft/min (10 ft/s) - HARD
-LDG, more than 900 ft/min (15 ft/s) - the leg that took it folds (GEAR); full braking without antiskid or on
-overheated brakes bursts a tyre (a bang, the aircraft pulls to that side).
+stalls; heavy braking heats the brakes (BRK HOT) and they fade, cooling takes about 10 minutes; above 800 kt -
+rudder flutter (a hum, yaw shake) and a stabilator jams: slow down or a fin comes off; touchdown at more than 600
+ft/min (10 ft/s) - HARD LDG, more than 900 ft/min (15 ft/s) - the leg that took it folds (GEAR), more than 1200 ft/min
+(20 ft/s) - it breaks off and its wheel rolls away; full braking without antiskid or on overheated brakes bursts a
+tyre (a bang, the aircraft pulls to that side); rolling faster than 225 kt bursts the nose tyre.
 
 **How a failure feels** (without the FAIL page): a damaged engine (oil, fire at its case) "hunts" - thrust wanders
 by a few percent, you hear it in the engine tone and feel a slight yaw, stronger towards the seizure, with a low
 uneven rumble. A seized engine stops within about 1.5 s with a grinding noise instead of running down. Above about
 250 kt the extended gear hums and shakes before it is damaged. When a generator drops, the MFD of its side blinks
-for 0.3 s (bus transfer). During its first 40 s a fire shows by FIRE alone; there is no smoke.
+for 0.3 s (bus transfer). During its first 40 s a fire shows by FIRE and the voice alone; there is no smoke.
 
 ## Structure
 
@@ -363,7 +449,7 @@ is not published). With the normal control laws you cannot pull more than 9 g; i
 can overdo it: a wing leaves, the aircraft jerks and is hardly controllable. A light touch of a wingtip on the runway
 is a scratch, a hard one tears the wing off. 13.5 g at 500 kt is a little over 80 % of stick travel. After a
 break-up start a **new flight from the menu**: time rewind and RST on the FAIL page do not bring a wing back. The
-fins stand any flight with the normal laws; flutter breaks them (COND, above about 820 kt) or a tumble in DIR. What is
+fins stand any flight with the normal laws; flutter breaks them (COND, above 800 kt) or a tumble in DIR. What is
 lost shows on the **FCS** page (surface table): OK, DEGD (one hydraulic system), HYD (no pressure), LOST.
 
 ## Controls that do nothing yet
@@ -372,4 +458,4 @@ Every switch, knob, key, thumbwheel and rocker in the cockpit moves and can be c
 function yet: AUX GEN, FUEL TANKS, the ECS CABIN panel, the RADIO VOL knobs other than VOX, the AUX COMM panel, the
 OXYGEN panel, the ICP's STPT and DVR keys, three of the left UFD's keys and the right UFD's top key. They are prepared for new functions: the list with the name of each control's state is in
 **COCKPIT_CONTROLS.md** - a function can be added with the Python scripts alone, no model work and no converter.
-The gear handle's wheel glows red while the gear is in transit.
+The gear handle's red wheel lights up from inside while the gear is in transit.

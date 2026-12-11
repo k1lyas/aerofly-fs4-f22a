@@ -1,5 +1,5 @@
-"""F-22 failures (block 1 of docs/reference/FAILURES.md, 2026-11-09): an instructor page FAIL on the MFDs, hidden
-until a code is entered on the ICP, with failures chosen by hand, at random, or caused by how the aircraft is flown.
+"""F-22 failures (block 1 of docs/reference/FAILURES.md, 2026-11-09): an instructor page FAIL on the MFDs (in every
+MFD menu since 1.0), with failures chosen by hand, at random, or caused by how the aircraft is flown.
 
 make_f22.py calls dynamics() before its ICAWS list, after_tvc() after the nozzle law and graphics() in the MFD pages.
 Everything acts through this mod's own systems (emergency power, hydraulics, engine run / start, fuel burn, air data):
@@ -7,11 +7,13 @@ no new physics. What the real F-22 does is not public (T.O. 1F-22A-1 is not rele
 fighter practice and the accident reports in FAILURES.md, the numbers marked 'estimate' are ours.
 
 FAIL page (in place of the Hornet's UFC BU page, which is out of the menu): two columns of failures, OK / FAIL.
-  left keys:  up / down move the cursor, SEL fails the selected item now (or clears it again)
-  right keys: RAND arms one failure at random 1 - 15 min later (common ones three times as likely as rare ones),
+  left keys:  up / down move the cursor, SEL fails the selected item now (or clears it again); top keys over each
+              column TOP / MID jump the cursor to its row 1 / 7 (1.0)
+  right keys: RAND steps a window OFF / 3 / 5 / 10 / 15 / 30 min: one failure at random in it, counted only in quiet
+              flight (airborne, gear up for a minute; common ones three times as likely as rare ones),
               COND switches on the failures caused by flying (below; on from the start), RST clears everything
-Code: FAIL_CODE typed on the empty ICP page or on OTHR, then MRK: the right MFD shows FAIL, the link stays on every MFD
-menu. COND_CODE switches COND the same way (the load codes 9901-9904 gave way to the ICP LOAD page, 2026-11-27).
+The page is in every MFD menu (top row, FAIL), always (1.0, the user 2026-12-10: few players found the hidden page -
+the ICP codes 9900 FAIL / 9999 COND are gone).
 
 What the pilot does about each (and what clears it), see FAILURES.md section 2 / 3:
   GEN       generator trips off: cycle its GEN switch (OFF, ON) - it comes back
@@ -23,22 +25,29 @@ What the pilot does about each (and what clears it), see FAILURES.md section 2 /
   BLEED     hot air leak: below 70 % N2 it is harmless, above it heats the bay, at full power a fire in ~1 min;
             EGT up to +35 deg at full power (the FADEC holds thrust on less compressor air)
             (Alaska 2010 report: the pilot pulled the throttles to idle and descended)
-  OBOGS     oxygen concentrator off: the backup bottle (BOS) lasts 10 min above 10 000 ft (estimate), then OXY LOW
   OIL       pressure 0: the engine seizes after ~60 s at full power (~90 s at idle) unless shut down (FADEC). On
             the way VIB climbs (page ENG), then EGT. A seized engine (L / R SEIZED) does not turn, does not
             windmill: no pump, no generator on that side, no restart
   AB        no afterburner on that engine (full throttle gives MIL)
   NOZZLE    the nozzles stay where they are: no thrust vectoring
   FUEL LK   0.3 kg/s (~2400 lb/h, estimate) more out of the tanks: no caution, only the fuel going too fast
-  L MFD / PMFD  screen dark
+  MFD       one screen dark (left, right, lower MFD or the PMFD, at random)
+  EXT FUEL  the wing tanks stop feeding (pressurisation / transfer valve): their fuel trapped, the internal tanks go
+            first, weight and drag stay; EXT FUEL on the ICAWS, FPAS range drops. Jettison the tanks or make the base
+  BIRD      a bird into one engine (random side): a bang, the engine hunts and shakes (L / R VIB); above ~80 % N2 the
+            damage grows and it seizes in about a minute at full power - throttle back, land on the other
+  HUNG      one loaded station's rack fails (random): its store stays on when jettisoned (HUNG, SMS line) - the
+            asymmetric weight stays; keep its mirror on to balance, land without hard manoeuvres
+  BAY DOOR  one weapon bay's door stays open once it opens (actuator): BAY OPEN and the open bay's drag (1.0: open
+            doors have drag, estimate) to the landing
   ANTISKD   antiskid off (wheels lock under hard braking)
   FLAME     flameout: shut the engine down (FADEC off or throttle to cut-off), then relight as a ground start (APU
             air, FADEC NORM, throttle out of cut-off; MOTOR if needed)
   FIRE      FIRE warning and voice; the engine itself runs on as before. Fire switch on the ENG page (L FIRE left
-            column, R FIRE right column - the DCS cockpit has no fire buttons), the usual fighter sequence: 1st press
-            shuts that engine's fuel off (engine stops, box), 2nd press (DSCH) discharges the bottle - the fire goes
-            out. One bottle for both sides. With the bottle gone the key reads FUEL: a press gives the fuel back
-            (restart as after a flameout). Burning: the side's hydraulics go after 40 s, the engine seizes after
+            column, R FIRE right column - the DCS cockpit has no fire buttons): FIRE shuts that engine's fuel off
+            (engine stops, box) and brings DSCH up two keys below; DSCH discharges the bottle - the fire goes out; FIRE
+            again gives the fuel back (undo, or a restart as after a flameout). One bottle for both sides: once it is
+            used DSCH is gone. A line under the table says what to do next. Burning: the side's hydraulics go after 40 s, the engine seizes after
             80 s, the fire reaches the other hydraulic system after 150 s (half as fast with the fuel off; estimates).
             Both sides on fire: one bottle - the second side cannot be put out (eject). From 50 s VIB climbs
   PITOT     the pitot is blocked: total pressure frozen, the airspeed reads like an altimeter (Eglin 2020: a taped
@@ -65,25 +74,27 @@ public).
 import math
 import os
 
-# the instructor's code (2026-11-15: 9900, opens the page at once). MRK acts on the open ICP page - on the
-# empty one and on OTHR only these codes are read (A/T, ALOW, radio entries have pages of their own): no clash with other entries
-FAIL_CODE = 9900
-COND_CODE = 9999        # COND on / off without the FAIL page (2026-11-26)
+RAND_WINDOWS = (3, 5, 10, 15, 30)   # min, the RAND key's steps after OFF (1.0)
 
 # key, page text, weight in RAND (3 = common, 1 = rare)
+# (1.0, the user 2026-12-10: quality, not count - each failure a cue, a decision and a consequence. OBOGS went (no
+# consequence: hypoxia cannot be shown, nothing came of ignoring it), L MFD / PMFD became one MFD (a screen at random);
+# new EXT FUEL, BIRD (page 1) and HUNG, BAY DOOR (page 2, with the gear))
 ITEMS = [('Gen1', 'L GEN', 3), ('Gen2', 'R GEN', 3), ('Hyd1', 'L HYD', 3), ('Hyd2', 'R HYD', 3),
-         ('Bleed1', 'L BLEED', 3), ('Bleed2', 'R BLEED', 3), ('Obogs', 'OBOGS', 3), ('Oil1', 'L OIL', 3),
+         ('Bleed1', 'L BLEED', 3), ('Bleed2', 'R BLEED', 3), ('Oil1', 'L OIL', 3),
          ('Oil2', 'R OIL', 3), ('Ab1', 'L AB', 3), ('Ab2', 'R AB', 3), ('Nozzle', 'NOZZLE', 3),
-         ('FuelLeak', 'FUEL LK', 3), ('Mfd1', 'L MFD', 3), ('Pmfd', 'PMFD', 3), ('Antiskid', 'ANTISKD', 3),
+         ('FuelLeak', 'FUEL LK', 3), ('ExtFuel', 'EXT FUEL', 3), ('Mfd', 'MFD', 3), ('Antiskid', 'ANTISKD', 3),
          ('Flame1', 'L FLAME', 1), ('Flame2', 'R FLAME', 1), ('Fire1', 'L FIRE', 1), ('Fire2', 'R FIRE', 1),
          ('GenArc', 'GEN ARC', 1), ('Pitot', 'PITOT', 1), ('Dual', 'DUAL ENG', 1),
-         ('Stab1', 'L STAB', 1), ('Stab2', 'R STAB', 1),
-         # page 2: landing gear (block 3, 2026-11-11)
+         ('Stab1', 'L STAB', 1), ('Stab2', 'R STAB', 1), ('Bird', 'BIRD', 1),
+         # page 2: landing gear (block 3, 2026-11-11), the stores (1.0)
          ('GearUpL', 'L GR UP', 1), ('GearUpR', 'R GR UP', 1), ('GearUpN', 'N GR UP', 1),
          ('DnlkL', 'L DNLK', 1), ('DnlkR', 'R DNLK', 1), ('DnlkN', 'N DNLK', 1),
          ('Nws', 'NWS', 3), ('BrakeL', 'L BRAKE', 3), ('BrakeR', 'R BRAKE', 3),
          ('SeizeL', 'L WHL SZ', 1), ('SeizeR', 'R WHL SZ', 1),
-         ('TyreL', 'L TIRE', 1), ('TyreR', 'R TIRE', 1), ('TyreN', 'N TIRE', 1)]
+         ('TyreL', 'L TIRE', 1), ('TyreR', 'R TIRE', 1), ('TyreN', 'N TIRE', 1),
+         ('Hung', 'HUNG', 1), ('BayDoor', 'BAY DOOR', 1)]
+assert [k for k, _, _ in ITEMS].index('GearUpL') == 25, 'page 1 must hold 25 items'
 PAGE_SIZE = 25          # items per FAIL page (13 rows x 2, the last right row TD FPM / TD SIDE)
 ROWS = 13
 NOSE_TYRE_KT = 225.0    # nose tyre speed rating (estimate), COND
@@ -103,7 +114,8 @@ ROW_DY = 52             # page units between rows (56 with 12 rows; the 13th row
 ICAWS = [('L FIRE', 'F22FireWarn1'), ('R FIRE', 'F22FireWarn2'), ('L ENG', 'F22EngOut1'), ('R ENG', 'F22EngOut2'),
          ('L SEIZED', 'F22SeizedWarn1'), ('R SEIZED', 'F22SeizedWarn2'),
          ('L OIL', 'F22OilLow1'), ('R OIL', 'F22OilLow2'), ('L BLEED', 'F22BleedWarn1'), ('R BLEED', 'F22BleedWarn2'),
-         ('OBOGS', 'F22ObogsWarn'), ('OXY LOW', 'F22OxyLow'), ('L AB', 'F22AbWarn1'), ('R AB', 'F22AbWarn2'),
+         ('L VIB', 'F22VibWarn1'), ('R VIB', 'F22VibWarn2'), ('EXT FUEL', 'F22ExtFuelWarn'), ('HUNG', 'F22HungWarn'),
+         ('L AB', 'F22AbWarn1'), ('R AB', 'F22AbWarn2'),
          ('NOZZLE', 'F22NozzleWarn'), ('AIR DATA', 'F22AirDataWarn'), ('GEAR', 'F22GearWarn'),
          ('BRK HOT', 'F22BrakeHot'), ('HARD LDG', 'F22HardLanding'), ('FCS DEGD', 'F22FcsDegd'),
          ('NWS', 'F22FailNws'), ('L BRAKE', 'F22FailBrakeL'), ('R BRAKE', 'F22FailBrakeR')]
@@ -149,6 +161,38 @@ def dynamics(ns):
     o('event_demultiplexer', 'F22FailToggleDual', InputSelect='F22FailDual.Output',
       Events=' F22FailSetDual.Trigger F22FailClearDual.Trigger ')
     o('integral', 'F22SimTime', Input='1.0', Value=0.0)
+
+    # ---- (1.0) which one: the side, station, bay or screen of a failure is picked as it fails, by the sim time's fine
+    # digits (no random generator in the configs); an integer, so every reader agrees on it
+    def dice(name, salt, n):
+        o('product', 'F22%sDiceRaw' % name, Inputs=' F22SimTime.Output %.2f ' % salt)
+        o('clamp_cyclic', 'F22%sDice' % name, Input='F22%sDiceRaw.Output' % name, Range=('string8', ' 0.0 1.0 '))
+        o('linear_interpolation', 'F22%sDiceInt' % name, Input='F22%sDice.Output' % name,
+          Map=' %s ' % ' '.join('(%.4f %d.0) (%.4f %d.0)' % (j / float(n), j, (j + 1) / float(n) - 0.0001, j) for j in range(n)))
+        return 'F22%sDiceInt.Output' % name
+
+    def pick(key, name, src):
+        o('variable', 'F22%sPick' % name, Value='0.0')
+        o('event_value', 'F22%sPickSet' % name, Input=src, Events=' F22%sPick.Set ' % name)
+        for ev in ('F22FailSet' + key, 'F22FailToggle' + key):
+            setv(D[ev], 'Events', ' F22%sPickSet.Trigger %s ' % (name, D[ev].get('Events').strip()))
+    pick('Mfd', 'Mfd', dice('Mfd', 3571.13, 4))
+    pick('Bird', 'Bird', dice('Bird', 6007.91, 2))
+    pick('BayDoor', 'Bay', dice('Bay', 4421.37, 3))
+    # HUNG: a station that carries something - the dice's station, else the next loaded one (LO LI RI RO round)
+    import stations_f22 as SF
+    n_st = len(SF.ST)
+    r = dice('Hung', 5279.03, n_st)
+    starts = []
+    for r0 in range(n_st):
+        v = '-1.0'
+        for off in reversed(range(n_st)):
+            j = (r0 + off) % n_st
+            v = o('multiplexer', 'F22HungFrom%d_%d' % (r0, off), InputSelect='F22PylonOn%s.Output' % SF.ST[j],
+                  Inputs=' %s %d.0 ' % (v, j))
+        starts.append(v)
+    o('multiplexer', 'F22HungChoice', InputSelect=r, Inputs=' %s ' % ' '.join(starts))
+    pick('Hung', 'Hung', 'F22HungChoice.Output')
 
     # ---- engines
     for k in (1, 2):
@@ -216,16 +260,18 @@ def dynamics(ns):
           Value=1.0, Threshold=0.5)
         o('logic_greater', 'F22FireSpread%d' % k, Input0='F22FireBurn%d.Output' % k, Input1='150.0')
         o('logic_and', 'F22FireWarn%d' % k, Inputs=' F22FailFire%d.Output DCBusEssentialOn.Output ' % k)
-        # fire switch: state 0 in -> press shuts the fuel off; 2 out with the bottle -> press discharges it (the fire
-        # goes out: the fuel is off); 1 out, bottle gone -> press gives the fuel back. One bottle for both sides
+        # fire switch, a ladder of two keys (1.0, the user 2026-12-10: one key pressed again and again did not say what
+        # each press did, nor could a cut be undone before the bottle went): FIRE shuts the engine's fuel off (boxed) and
+        # brings DSCH up under it while the bottle is there; FIRE again gives the fuel back (undo, or a restart after the
+        # fire); DSCH discharges the bottle - the fire goes out. One bottle for both sides
         o('product', 'F22ExtArmed%d' % k, Inputs=' F22FireHandle%d.Output F22ExtBottle.Output ' % k)
-        o('mixlinear', 'F22FireSwitch%d' % k, Input0='F22FireHandle%d.Output' % k, Input1='F22ExtArmed%d.Output' % k,
-          Weight0=1.0, Weight1=1.0)
         o('event_value', 'F22FireHandlePull%d' % k, Input='1.0', Events=' F22FireHandle%d.Set ' % k)
         o('event_value', 'F22FireHandlePush%d' % k, Input='0.0', Events=' F22FireHandle%d.Set ' % k)
         o('event_value', 'F22ExtFire%d' % k, Input='0.0', Events=' F22FailClearFire%d.Trigger F22ExtUse.Trigger ' % k)
-        o('event_demultiplexer', 'F22FireSwitchPress%d' % k, InputSelect='F22FireSwitch%d.Output' % k,
-          Events=' F22FireHandlePull%d.Trigger F22FireHandlePush%d.Trigger F22ExtFire%d.Trigger ' % (k, k, k))
+        o('event_demultiplexer', 'F22FireSwitchPress%d' % k, InputSelect='F22FireHandle%d.Output' % k,
+          Events=' F22FireHandlePull%d.Trigger F22FireHandlePush%d.Trigger ' % (k, k))
+        o('event_demultiplexer', 'F22ExtDschPress%d' % k, InputSelect='F22ExtArmed%d.Output' % k,
+          Events=' DEV0.Trigger F22ExtFire%d.Trigger ' % k)
         # bleed leak: heats the bay above 70 % N2, a fire when it reaches 1 (a minute at full power)
         o('linear_interpolation', 'F22BleedHot%d' % k, Input='Engine%dN2.Output' % k, Map=' (0.70 0.0) (1.0 %.6f) ' % (1 / 60.0))
         o('product', 'F22BleedRate%d' % k, Inputs=' F22FailBleed%d.Output F22BleedHot%d.Output ' % (k, k))
@@ -253,14 +299,30 @@ def dynamics(ns):
     # (no F119 figures). VIB on the page = value x 100 (the Hornet's 0.015 at full power reads 1.5)
     for k in (1, 2):
         o('linear_interpolation', 'F22FireCasing%d' % k, Input='F22FireBurn%d.Output' % k, Map=' (50.0 0.0) (80.0 1.0) ')
-        o('maximum', 'F22EngDamage%d' % k, Inputs=' F22OilDamage%d.Output F22FireCasing%d.Output ' % (k, k))
+        # BIRD (1.0): a blade hit - damage 0.6 at once (hunting, VIB), growing above 80 % N2 to a seizure: from full
+        # power in about a minute (estimate); throttled back it holds
+        o('logic_equal', 'F22BirdIs%d' % k, Input0='F22BirdPick.Output', Input1='%d.0' % (k - 1))
+        o('product', 'F22BirdOn%d' % k, Inputs=' F22FailBird.Output F22BirdIs%d.Output ' % k)
+        o('product', 'F22BirdHit%d' % k, Inputs=' F22BirdOn%d.Output 0.6 ' % k)
+        o('linear_interpolation', 'F22BirdWearN2%d' % k, Input='Engine%dN2.Output' % k, Map=' (0.80 0.0) (1.0 0.0067) ')
+        o('product', 'F22BirdWearRate%d' % k, Inputs=' F22BirdOn%d.Output F22BirdWearN2%d.Output ' % (k, k))
+        o('integral_clamped', 'F22BirdWear%d' % k, Input='F22BirdWearRate%d.Output' % k, Range=' 0.0 0.4 ', Value=0.0)
+        o('sum', 'F22BirdDamage%d' % k, Inputs=' F22BirdHit%d.Output F22BirdWear%d.Output ' % (k, k))
+        o('logic_greater', 'F22BirdSeizing%d' % k, Input0='F22BirdDamage%d.Output' % k, Input1='0.999')
+        o('event_edge_rising', 'F22BirdSeize%d' % k, Input='F22BirdSeizing%d.Output' % k, Events=' F22Seize%d.Trigger ' % k,
+          Value=1.0, Threshold=0.5)
+        o('maximum', 'F22EngWear%d' % k, Inputs=' F22OilDamage%d.Output F22BirdDamage%d.Output ' % (k, k))
+        o('maximum', 'F22EngDamage%d' % k, Inputs=' F22EngWear%d.Output F22FireCasing%d.Output ' % (k, k))
         o('linear_interpolation', 'F22VibDamage%d' % k, Input='F22EngDamage%d.Output' % k,
           Map=' (0.0 0.0) (0.3 0.003) (0.7 0.015) (1.0 0.05) ')
         o('product', 'F22VibExtra%d' % k, Inputs=' F22VibDamage%d.Output Engine%dN2.Output ' % (k, k))
+        # L / R VIB on the ICAWS (1.0): the shaking past what a sound engine makes (0.6 damage at half N2 reads ~0.6)
+        o('logic_greater', 'F22VibHigh%d' % k, Input0='F22VibExtra%d.Output' % k, Input1='0.005')
+        o('logic_and', 'F22VibWarn%d' % k, Inputs=' F22VibHigh%d.Output DCBusEssentialOn.Output ' % k)
         vib = dyn_node('Engine%dVibration' % k)
         vib.name = 'F22Vib%dBase' % k
         o('sum', 'Engine%dVibration' % k, Inputs=' F22Vib%dBase.Output F22VibExtra%d.Output ' % (k, k))
-        o('linear_interpolation', 'F22EgtOil%d' % k, Input='F22OilDamage%d.Output' % k,
+        o('linear_interpolation', 'F22EgtOil%d' % k, Input='F22EngWear%d.Output' % k,
           Map=' (0.0 0.0) (0.5 5.0) (0.8 30.0) (1.0 90.0) ')
         o('linear_interpolation', 'F22EgtBleedN2%d' % k, Input='Engine%dN2.Output' % k, Map=' (0.70 0.0) (1.0 35.0) ')
         o('product', 'F22EgtBleed%d' % k, Inputs=' F22FailBleed%d.Output F22EgtBleedN2%d.Output ' % (k, k))
@@ -319,12 +381,37 @@ def dynamics(ns):
         o('state_frozen', 'F22BayHeld' + bay, Input=door.get('Input').strip(), InputEnable='F22BayDrive.Output', Value=0.0)
         setv(door, 'Input', 'F22BayHeld%s.Output' % bay)
 
-    # ---- fuel leak, screens, antiskid, air data, oxygen
+    # ---- (1.0) the stores' failures. HUNG: the picked station's racks do not fire (stations_f22: its kicks x
+    # F22HungNot<st>); seen once its jettison was asked for - HUNG on the ICAWS, the SMS line
+    seen = []
+    for i, st in enumerate(SF.ST):
+        o('logic_equal', 'F22HungIs' + st, Input0='F22HungPick.Output', Input1='%d.0' % i)
+        o('product', 'F22HungAt' + st, Inputs=' F22FailHung.Output F22HungIs%s.Output ' % st)
+        not_('F22HungNot' + st, 'F22HungAt%s.Output' % st)
+        o('logic_or', 'F22HungAsked' + st, Inputs=' F22TankKickNow%s.Output F22JettPylAt%s.Output ' % (st, st))
+        seen.append(o('product', 'F22HungSeen' + st, Inputs=' F22HungAt%s.Output F22HungAsked%s.Output ' % (st, st)))
+    o('logic_or', 'F22HungAny', Inputs=' %s ' % ' '.join(seen))
+    o('logic_and', 'F22HungWarn', Inputs=' F22HungAny.Output DCBusEssentialOn.Output ')
+    # BAY DOOR: the picked bay's door held open once it is open (make_f22: its demand x F22BayStuck<bay>)
+    for j, bay in enumerate(('Center', 'Left', 'Right')):
+        o('logic_equal', 'F22BayIs' + bay, Input0='F22BayPick.Output', Input1='%d.0' % j)
+        o('product', 'F22BayStuck' + bay, Inputs=' F22FailBayDoor.Output F22BayIs%s.Output F22Bay%sUnlocked.Output '
+          % (bay, bay))
+    # EXT FUEL: the wing tanks stop feeding (make_f22 F22TanksFlow, stations_f22 F22FerryGiving x F22FailNotExtFuel)
+    o('logic_and', 'F22ExtFuelWarn', Inputs=' F22FailExtFuel.Output F22FerryHasFuel.Output F22TanksAttached.Output '
+      'DCBusEssentialOn.Output ')
+
+    # ---- fuel leak, screens, antiskid, air data
     o('product', 'F22FuelLeakFlow', Inputs=' F22FailFuelLeak.Output 0.3 ')
     add_inputs('FuelFlowTotal', 'F22FuelLeakFlow.Output')
-    for name, key in (('DDILeftOn', 'Mfd1'), ('MPCDOn', 'Pmfd')):
+    # MFD: the screen picked when it fails (F22MfdPick 0 left, 1 right, 2 lower, 3 PMFD)
+    for j in range(4):
+        o('logic_equal', 'F22MfdIs%d' % j, Input0='F22MfdPick.Output', Input1='%d.0' % j)
+        o('product', 'F22MfdDark%d' % j, Inputs=' F22FailMfd.Output F22MfdIs%d.Output ' % j)
+        not_('F22MfdOk%d' % j, 'F22MfdDark%d.Output' % j)
+    for name, j in (('DDILeftOn', 0), ('DDILowerOn', 2), ('MPCDOn', 3)):
         n = dyn_node(name)
-        o('product', 'F22Screen' + name, Inputs=' %s F22FailNot%s.Output ' % (n.get('Input0').strip(), key))
+        o('product', 'F22Screen' + name, Inputs=' %s F22MfdOk%d.Output ' % (n.get('Input0').strip(), j))
         setv(n, 'Input0', 'F22Screen%s.Output' % name)
     sk = dyn_node('AntiSkidOn')
     o('logic_and', 'F22AntiskidEnable', Inputs=' %s F22FailNotAntiskid.Output ' % sk.get('InputEnable').strip())
@@ -344,7 +431,7 @@ def dynamics(ns):
         not_('F22BusSteady%d' % k, 'F22BusBlink%d.Output' % k)
     add_inputs('F22ScreenDDILeftOn', 'F22BusSteady1.Output')
     ddr = dyn_node('DDIRightOn')
-    o('product', 'F22ScreenDDIRightOn', Inputs=' %s F22BusSteady2.Output ' % ddr.get('Input0').strip())
+    o('product', 'F22ScreenDDIRightOn', Inputs=' %s F22BusSteady2.Output F22MfdOk1.Output ' % ddr.get('Input0').strip())
     setv(ddr, 'Input0', 'F22ScreenDDIRightOn.Output')
     o('state_frozen', 'F22PitotTotal', Input='PitotTube.TotalPressure', InputEnable='F22FailNotPitot.Output', Value=101325.0)
     setv(D['AirDataComputer'], 'InputTotalPressure0', 'F22PitotTotal.Output')
@@ -355,12 +442,6 @@ def dynamics(ns):
         n = dyn_node(name)
         assert n.get('Input').strip() == 'AirDataComputer.OutputCalibratedAirspeed', name
         setv(n, 'Input', 'AirspeedIndicator.IndicatedAirspeed')
-    o('logic_greater', 'F22Above10k', Input0='AirDataComputer.OutputAltitude', Input1='3048.0')
-    o('product', 'F22BosUse', Inputs=' F22FailObogs.Output F22Above10k.Output %.6f ' % (1 / 600.0))
-    o('integral_clamped', 'F22Bos', Input='F22BosUse.Output', Range=' 0.0 1.0 ', Value=0.0)
-    o('logic_greater', 'F22BosEmpty', Input0='F22Bos.Output', Input1='0.999')
-    o('logic_and', 'F22OxyLow', Inputs=' F22BosEmpty.Output F22Above10k.Output F22FailObogs.Output ')
-    o('logic_and', 'F22ObogsWarn', Inputs=' F22FailObogs.Output DCBusEssentialOn.Output ')
     o('logic_and', 'F22NozzleWarn', Inputs=' F22FailNozzle.Output ')
 
     # ---- caused by flying (COND)
@@ -542,30 +623,67 @@ def dynamics(ns):
 
     gear_dynamics(o, not_, add_inputs, dyn_node, setv)
 
-    # ---- random: one failure 1 - 15 min after RAND, common ones three times as likely. The sim time's fine digits at
-    # the press are the dice (no random generator in the configs)
+    # ---- random (1.0, the user 2026-12-10: waiting 1 - 15 min for something at any moment was dull, and it could come
+    # on the take-off roll): RAND steps the window OFF / 3 / 5 / 10 / 15 / 30 min; one failure comes at a random moment
+    # in the window's last 80 %, counted in quiet flight only - airborne with the gear up for a minute (take-off, approach
+    # and landing stand the clock still; a gear / tyre / brake failure set then shows when the gear comes down or on the
+    # ground). One failure per arming: RAND is OFF again after it. Common ones three times as likely as rare ones. The
+    # sim time's fine digits at the press are the dice (no random generator in the configs)
     pool = [k for k, _, w in ITEMS for _ in range(w)]
     o('product', 'F22RandU1Raw', Inputs=' F22SimTime.Output 7919.37 ')
     o('clamp_cyclic', 'F22RandU1', Input='F22RandU1Raw.Output', Range=('string8', ' 0.0 1.0 '))
-    # pool index for event_select (it casts to an integer): 0.5 .. P - 0.5 stays in range truncated or rounded
-    o('mixlinear', 'F22RandPoolPick', Input0='F22RandU1.Output', Input1='1.0', Weight0=len(pool) - 1.0, Weight1=0.5)
+    # pool index, an exact integer (event_select and the eligibility multiplexer then agree, rounded or truncated)
+    P = len(pool)
+    o('linear_interpolation', 'F22RandPoolPick', Input='F22RandU1.Output',
+      Map=' %s ' % ' '.join('(%.5f %d.0) (%.5f %d.0)' % (j / float(P), j, (j + 1) / float(P) - 0.00001, j) for j in range(P)))
     o('product', 'F22RandU2Raw', Inputs=' F22SimTime.Output 104729.71 ')
     o('clamp_cyclic', 'F22RandU2', Input='F22RandU2Raw.Output', Range=('string8', ' 0.0 1.0 '))
-    o('mixlinear', 'F22RandDueNew', Input0='F22RandU2.Output', Input1='F22SimTime.Output', Weight0=840.0, Weight1=1.0,
-      Offset=60.0)
-    for name in ('F22RandArmed', 'F22RandIdx', 'F22RandDue'):
+    o('mixlinear', 'F22RandFrac', Input0='F22RandU2.Output', Input1='1.0', Weight0=0.8, Weight1=0.2)
+    # the window (index 0 OFF, 1 .. 5) and the next one the key steps to - the due time is taken from the next window
+    # (an event's input is read before the same press sets the index)
+    for name in ('F22RandWin', 'F22RandIdx', 'F22RandDue'):
         o('variable', name, Value='0.0')
+    o('linear_interpolation', 'F22RandWinNext', Input='F22RandWin.Output',
+      Map=' %s ' % ' '.join('(%d.0 %d.0)' % (k, (k + 1) % (len(RAND_WINDOWS) + 1)) for k in range(len(RAND_WINDOWS) + 1)))
+    o('linear_interpolation', 'F22RandNextSec', Input='F22RandWinNext.Output',
+      Map=' (0.0 0.0) %s ' % ' '.join('(%d.0 %.1f)' % (k, 60.0 * m) for k, m in enumerate(RAND_WINDOWS, 1)))
+    o('product', 'F22RandDueNew', Inputs=' F22RandNextSec.Output F22RandFrac.Output ')
+    o('logic_greater', 'F22RandArmed', Input0='F22RandWin.Output', Input1='0.5')
     o('event_value', 'F22RandIdxSet', Input='F22RandPoolPick.Output', Events=' F22RandIdx.Set ')
     o('event_value', 'F22RandDueSet', Input='F22RandDueNew.Output', Events=' F22RandDue.Set ')
-    o('event_value', 'F22RandStart', Input='1.0', Events=' F22RandIdxSet.Trigger F22RandDueSet.Trigger F22RandArmed.Set ')
-    o('event_value', 'F22RandStop', Input='0.0', Events=' F22RandArmed.Set ')
-    o('event_demultiplexer', 'F22RandPress', InputSelect='F22RandArmed.Output',
-      Events=' F22RandStart.Trigger F22RandStop.Trigger ')
-    o('logic_greater', 'F22RandTimeUp', Input0='F22SimTime.Output', Input1='F22RandDue.Output')
-    o('logic_and', 'F22RandDueNow', Inputs=' F22RandArmed.Output F22RandTimeUp.Output ')
+    o('event_value', 'F22RandWinStep', Input='F22RandWinNext.Output', Events=' F22RandWin.Set ')
+    o('event_value', 'F22RandPress', Input='0.0',
+      Events=' F22RandIdxSet.Trigger F22RandDueSet.Trigger F22RandClock.Reset F22RandWinStep.Trigger ')
+    o('event_value', 'F22RandStop', Input='0.0', Events=' F22RandWin.Set ')
+    # quiet flight: airborne, gear up, for 60 s on end; the clock runs only then
+    o('logic_and', 'F22RandQuietNow', Inputs=' F22AtAirborne.Output F22GearNotDown.Output ')
+    o('logic_confirm_delay', 'F22RandQuiet', Input='F22RandQuietNow.Output', TimeUp=60.0, TimeDown=0.0001, Threshold=0.5)
+    o('product', 'F22RandRun', Inputs=' F22RandQuiet.Output F22RandArmed.Output ')
+    o('integral_clamped', 'F22RandClock', Input='F22RandRun.Output', Range=' 0.0 100000.0 ', Value=0.0)
+    o('logic_greater', 'F22RandTimeUp', Input0='F22RandClock.Output', Input1='F22RandDue.Output')
+    o('logic_and', 'F22RandDueNow', Inputs=' F22RandArmed.Output F22RandRun.Output F22RandTimeUp.Output ')
+    # (1.0) only a failure that can show now: not failed already, EXT FUEL with fuel in hanging tanks, HUNG with a
+    # loaded station. Due with one that cannot: picked again five times a second (the dice move with the sim time)
+    elig = {'ExtFuel': ' F22FerryGiving.Output F22FailNotExtFuel.Output ',
+            'Hung': ' F22HungAnyLoaded.Output F22FailNotHung.Output ',
+            'Dual': ' F22FailNotDualRand.Output '}
+    o('logic_or', 'F22HungAnyLoaded', Inputs=' %s ' % ' '.join('F22PylonOn%s.Output' % st for st in SF.ST))
+    not_('F22FailNotDualRand', 'F22FailDual.Output')
+    for k in sorted(set(pool)):
+        o('product', 'F22RandElig' + k, Inputs=elig.get(k, ' F22FailNot%s.Output ' % k))
+    o('multiplexer', 'F22RandEligNow', InputSelect='F22RandIdx.Output',
+      Inputs=' %s ' % ' '.join('F22RandElig%s.Output' % k for k in pool))
+    o('logic_and', 'F22RandGo', Inputs=' F22RandDueNow.Output F22RandEligNow.Output ')
+    not_('F22RandNotElig', 'F22RandEligNow.Output')
+    o('product', 'F22RandBlinkRaw', Inputs=' F22SimTime.Output 5.0 ')
+    o('clamp_cyclic', 'F22RandBlinkCyc', Input='F22RandBlinkRaw.Output', Range=('string8', ' 0.0 1.0 '))
+    o('logic_greater', 'F22RandBlink', Input0='F22RandBlinkCyc.Output', Input1='0.5')
+    o('logic_and', 'F22RandRepick', Inputs=' F22RandDueNow.Output F22RandNotElig.Output F22RandBlink.Output ')
+    o('event_edge_rising', 'F22RandRepickEv', Input='F22RandRepick.Output', Events=' F22RandIdxSet.Trigger ',
+      Value=1.0, Threshold=0.5)
     o('event_select', 'F22RandSelect', Events=' %s ' % ' '.join('F22FailSet%s.Trigger' % k for k in pool))
     o('event_value', 'F22RandFire', Input='F22RandIdx.Output', Events=' F22RandSelect.Trigger ')
-    o('event_edge_rising', 'F22RandHit', Input='F22RandDueNow.Output', Events=' F22RandFire.Trigger F22RandStop.Trigger ',
+    o('event_edge_rising', 'F22RandHit', Input='F22RandGo.Output', Events=' F22RandFire.Trigger F22RandStop.Trigger ',
       Value=1.0, Threshold=0.5)
 
     # ---- page keys: cursor, SEL, reset
@@ -580,7 +698,7 @@ def dynamics(ns):
     o('event_select', 'F22FailSelect', Events=' %s ' % ' '.join('F22FailToggle%s.Trigger' % k for k, _, _ in ITEMS))
     o('event_value', 'F22FailSel', Input='F22FailCursor.Output', Events=' F22FailSelect.Trigger ')
     zero = ['F22Fail%s.Set' % k for k in keys] + ['F22Seized1.Set', 'F22Seized2.Set', 'F22GearDamaged.Set',
-                                                   'F22RandArmed.Set', 'F22FireHandle1.Set', 'F22FireHandle2.Set',
+                                                   'F22RandWin.Set', 'F22FireHandle1.Set', 'F22FireHandle2.Set',
                                                    'F22HardLanding.Set', 'F22CollapseL.Set', 'F22CollapseR.Set',
                                                    'F22TyreBurstL.Set', 'F22TyreBurstR.Set', 'F22TyreBurstN.Set',
                                                    'F22CollapseN.Set', 'F22AltGear.Set']
@@ -588,55 +706,41 @@ def dynamics(ns):
     # the wheel, metres away by then, back in one frame: the jolt tore the left wing off, in-game 2026-11-11)
     o('event_value', 'F22FailResetZero', Input='0.0', Events=' %s ' % ' '.join(zero))
     o('event_value', 'F22FailResetOne', Input='1.0', Events=' F22ExtBottle.Set ')
-    resets = ['F22%s%d.Reset' % (n, k) for n in ('OilDamage', 'FireBurn', 'BleedHeat', 'HydLeak') for k in (1, 2)] + \
+    resets = ['F22%s%d.Reset' % (n, k) for n in ('OilDamage', 'FireBurn', 'BleedHeat', 'HydLeak', 'BirdWear') for k in (1, 2)] + \
         ['F22UpHeld%s.Reset' % k for k in 'LRN']
     o('event_value', 'F22FailReset', Input='0.0', Events=' F22FailResetZero.Trigger F22FailResetOne.Trigger %s '
-      'F22Bos.Reset F22BrakeHeat.Reset Accelerometer.Reset ' % ' '.join(resets))
-
-    # ---- hidden link: FAIL_CODE on the scratchpad, MRK on the empty ICP page or OTHR (page 0 cleared the pad before): the
-    # link shows on every MFD menu and the right MFD goes to the page at once (2026-11-15; it toggled the link
-    # before - the page then took the menu, FAIL, on an MFD)
-    o('variable', 'F22FailUnlocked', Value='0.0')
-    o('event_value', 'F22FailOpen', Input='1.0', Events=' F22FailUnlocked.Set SetRightMFDUFCBU.Trigger ScratchPad.Clear ')
-    # codes of the empty ICP page (2026-11-26): FAIL_CODE, COND_CODE. The entry -> the
-    # code's number (1, 2, ..; 0 = no code, the pad is cleared) -> that code's event; each clears the pad itself
-    codes = sorted({FAIL_CODE: 'F22FailOpen.Trigger', COND_CODE: 'F22FailCondCode.Trigger'}.items())
-    o('event_value', 'F22FailCondCode', Input='1.0', Events=' F22FailCondToggle.Trigger ScratchPad.Clear ')
-    pts = ' '.join('(%.1f 0.0) (%.1f %d.0) (%.1f %d.0) (%.1f 0.0)' % (c - 0.4, c - 0.3, k, c + 0.3, k, c + 0.4)
-                   for k, (c, _) in enumerate(codes, 1))
-    o('linear_interpolation', 'F22IcpCodeNumber', Input='ScratchPadValue.Output', Map=' %s ' % pts)
-    o('product', 'F22IcpCodeSelect', Inputs=' F22IcpCodeNumber.Output ScratchPadValue.OutputValid ')
-    o('event_demultiplexer', 'F22FailCodeEnter', InputSelect='F22IcpCodeSelect.Output',
-      Events=' ScratchPad.Clear %s ' % ' '.join(e for _, e in codes))
-    ent = D['UpFrontEnterEvent']
-    ev = ent.get('Events').split()
-    assert ev[0] == 'ScratchPad.Clear', ev[0]
-    ev[0] = 'F22FailCodeEnter.Trigger'
-    setv(ent, 'Events', ' %s ' % ' '.join(ev))
+      'F22BrakeHeat.Reset Accelerometer.Reset ' % ' '.join(resets))
 
     # ---- menus: the link on every MFD menu (top row, beside SYS), the FAIL page keys, the ENG page's fire switches
     # (left engine top left key, right engine top right key: side by side the vertical labels ran together)
     # two pages: the cursor runs over all items, the page shown is the cursor's; PAGE jumps to the other page's first
     o('logic_greater', 'F22FailPage2', Input0='F22FailCursor.Output', Input1='%.1f' % (PAGE_SIZE - 0.5))
+    # (1.0, the user 2026-12-10) quick jumps on the top keys over the columns: TOP / MID = rows 1 / 7 of that column on
+    # the page shown (past the last item: the last item)
+    jumps = []
+    for col, (k_top, k_mid) in enumerate(((15, 16), (17, 18))):
+        for key, row, text in ((k_top, 0, 'TOP'), (k_mid, 6, 'MID')):
+            targets = [min(pg * PAGE_SIZE + col * ROWS + row, len(ITEMS) - 1) for pg in range(2)]
+            name = 'F22FailJump%d' % key
+            o('multiplexer', name + 'At', InputSelect='F22FailPage2.Output', Inputs=' %s ' % ' '.join('%d.0' % t for t in targets))
+            o('event_value', name, Input=name + 'At.Output', Events=' F22FailCursor.Set ')
+            jumps.append((key, name, text))
+    o('constant_text', 'F22FailTopMenuLabel', Input='TOP')
+    o('constant_text', 'F22FailMidMenuLabel', Input='MID')
     o('multiplexer', 'F22FailPageTarget', InputSelect='F22FailPage2.Output', Inputs=' %d.0 0.0 ' % PAGE_SIZE)
     o('event_value', 'F22FailPageFlip', Input='F22FailPageTarget.Output', Events=' F22FailCursor.Set ')
     o('constant_text', 'F22AltGearMenuLabel', Input='ALT GR')
     for name, text in (('Fail', 'FAIL'), ('FailSel', 'SEL'), ('FailRand', 'RAND'), ('FailCond', 'COND'), ('FailPage', 'PAGE'),
-                       ('FailRst', 'RST'), ('ExtLFire', 'L FIRE'), ('ExtLFuel', 'L FUEL'), ('ExtLDsch', 'L DSCH'),
-                       ('ExtRFire', 'R FIRE'), ('ExtRFuel', 'R FUEL'), ('ExtRDsch', 'R DSCH')):
+                       ('FailRst', 'RST'), ('ExtLFire', 'L FIRE'), ('ExtRFire', 'R FIRE'), ('ExtDsch', 'DSCH')):
         o('constant_text', 'F22%sMenuLabel' % name, Input=text)
-    o('multiplexer_text', 'F22FailLinkLabel', InputSelect='F22FailUnlocked.Output',
-      Inputs=' BlankLabel.Output F22FailMenuLabel.Output ')
     for side, k in (('L', 1), ('R', 2)):
-        o('multiplexer_text', 'F22Ext%sLabel' % side, InputSelect='F22FireSwitch%d.Output' % k,
-          Inputs=' F22Ext{0}FireMenuLabel.Output F22Ext{0}FuelMenuLabel.Output F22Ext{0}DschMenuLabel.Output '.format(side))
+        o('multiplexer_text', 'F22Ext%sDschLabel' % side, InputSelect='F22ExtArmed%d.Output' % k,
+          Inputs=' BlankLabel.Output F22ExtDschMenuLabel.Output ')
     for prefix in MENU_PREFIXES:
-        o('event_demultiplexer', 'F22FailLink' + prefix, InputSelect='F22FailUnlocked.Output',
-          Events=' DEV0.Trigger Set%sUFCBU.Trigger ' % prefix)
         for page in (D[prefix + 'TacticalMenuPage'], D[prefix + 'SupportMenuPage']):
             els = page.find('Elements').children
             assert els[3].name == 'Blank', (prefix, els[3].name)
-            els[3] = menu_el('F22FailPageLink', 'F22FailLinkLabel.Output', 'F22FailLink%s.Trigger' % prefix)
+            els[3] = menu_el('F22FailPageLink', 'F22FailMenuLabel.Output', 'Set%sUFCBU.Trigger' % prefix)
         keep(D[prefix + 'UFCBUMenuPage'], {2}, {
             5: menu_el('F22FailUpButton', 'ArrowUpSmall.Output', 'F22FailCursorUp.Trigger'),
             6: menu_el('F22FailDownButton', 'ArrowDownSmall.Output', 'F22FailCursorDown.Trigger'),
@@ -644,10 +748,15 @@ def dynamics(ns):
             10: menu_el('F22FailRandButton', 'F22FailRandMenuLabel.Output', 'F22RandPress.Trigger', 'F22RandArmed.Output'),
             11: menu_el('F22FailCondButton', 'F22FailCondMenuLabel.Output', 'F22FailCondToggle.Trigger', 'F22FailCond.Output'),
             12: menu_el('F22FailRstButton', 'F22FailRstMenuLabel.Output', 'F22FailReset.Trigger'),
-            13: menu_el('F22FailPageButton', 'F22FailPageMenuLabel.Output', 'F22FailPageFlip.Trigger', 'F22FailPage2.Output')})
+            13: menu_el('F22FailPageButton', 'F22FailPageMenuLabel.Output', 'F22FailPageFlip.Trigger', 'F22FailPage2.Output'),
+            **{key: menu_el(name + 'Button', 'F22Fail%sMenuLabel.Output' % text.title(), name + '.Trigger')
+               for key, name, text in jumps}})
         keep(D[prefix + 'EngineMenuPage'], {2}, {
-            5: menu_el('F22ExtLButton', 'F22ExtLLabel.Output', 'F22FireSwitchPress1.Trigger', 'F22FireHandle1.Output'),
-            10: menu_el('F22ExtRButton', 'F22ExtRLabel.Output', 'F22FireSwitchPress2.Trigger', 'F22FireHandle2.Output')})
+            5: menu_el('F22ExtLButton', 'F22ExtLFireMenuLabel.Output', 'F22FireSwitchPress1.Trigger', 'F22FireHandle1.Output'),
+            # (DSCH a key apart from FIRE: on the next key the vertical labels ran together, in game 2026-12-10)
+            7: menu_el('F22ExtLDschButton', 'F22ExtLDschLabel.Output', 'F22ExtDschPress1.Trigger'),
+            10: menu_el('F22ExtRButton', 'F22ExtRFireMenuLabel.Output', 'F22FireSwitchPress2.Trigger', 'F22FireHandle2.Output'),
+            12: menu_el('F22ExtRDschButton', 'F22ExtRDschLabel.Output', 'F22ExtDschPress2.Trigger')})
 
     # ---- voices and the stall bang (only once converted, see _have_sound)
     voice, published = ns['voice'], ns['published']
@@ -690,6 +799,7 @@ def dynamics(ns):
     if _have_sound('stall_bang'):
         for k in (1, 2):
             engine_once('F22StallBang%dIn' % k, published('F22FailFlame%d' % k), 'stall_bang.wav', 14.0, k)
+            engine_once('F22BirdBang%dIn' % k, published('F22BirdOn%d' % k), 'stall_bang.wav', 14.0, k)   # (1.0) BIRD
         # the tyre's bang, at the wheel: its own sound from real recordings (make_damage_sounds.py) - the stall bang it
         # shared until 2026-11-21 had nothing above 1 kHz and was lost under the touchdown (almost not heard)
         tyre = 'tyre_burst.wav' if _have_sound('tyre_burst') else 'stall_bang.wav'
@@ -996,7 +1106,13 @@ def graphics(ns):
                              Position=' %d %d ' % (x + 243, y), Length='2', Color=' %g %g %g %g ' % green, **font),
                   place_copy('UpFrontControllerLine0', 'F22FailBad%d' % slot, Input=text_out('FailSlotBad%d' % slot, 'F22FailSlotBad%d.Output' % slot),
                              Position=' %d %d ' % (x + 243, y), Length='4', Color=' %g %g %g %g ' % AMBER, **font)]
-    obj(dyn, 'binary_to_text', 'F22FailRandText', Input='F22RandArmed.Output', Text0='OFF', Text1='ARMED')
+    # RAND: OFF, or the window and whether its clock runs - ARMED in quiet flight, WAIT while the clock stands still
+    # (2 x window - running: 0 OFF, 2k - 1 ARMED, 2k WAIT)
+    obj(dyn, 'mixlinear', 'F22FailRandSel', Input0='F22RandWin.Output', Input1='F22RandRun.Output', Weight0=2.0, Weight1=-1.0)
+    rand_texts = [ufc_text('OFF')]
+    for m in RAND_WINDOWS:
+        rand_texts += [ufc_text('%dM ARMED' % m), ufc_text('%dM WAIT' % m)]
+    obj(dyn, 'multiplexer_text', 'F22FailRandText', InputSelect='F22FailRandSel.Output', Inputs=' %s ' % ' '.join(rand_texts))
     obj(dyn, 'binary_to_text', 'F22FailCondText', Input='F22FailCond.Output', Text0='OFF', Text1='ON')
     obj(dyn, 'product', 'F22FailPeakG', Inputs=' Accelerometer.MaximumPositiveAcceleration %.6f ' % (1 / 9.81))
     obj(dyn, 'float_to_text', 'F22FailPeakGText', Input='F22FailPeakG.Output', Decimals=('uint32', '1'))
@@ -1015,7 +1131,7 @@ def graphics(ns):
     ty = 840 - ROW_DY * (ROWS - 1)
     items.append(place_copy('UpFrontControllerLine0', 'F22FailTdNameItem', Input=text_out('FailTdName', 'F22FailTdName.Output'),
                             Position=' %d %d ' % (500, ty), Length='7', **font))
-    for text, src, pos, n in (('RAND', 'F22FailRandText', (110, 160), 5), ('COND', 'F22FailCondText', (500, 160), 3),
+    for text, src, pos, n in (('RAND', 'F22FailRandText', (110, 160), 9), ('COND', 'F22FailCondText', (500, 160), 3),
                               ('PEAK G', 'F22FailPeakGText', (110, 104), 5), ('EXT', 'F22FailExtText', (500, 104), 4),
                               ('', 'F22FailTdText', (500 + int(size * 0.9 * 8), ty), 5)):
         items += ([label(text, pos, size)] if text else []) + [

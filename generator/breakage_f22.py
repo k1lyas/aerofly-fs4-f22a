@@ -355,52 +355,18 @@ TANK_APART_MPS, TANK_APART_S = 5.0, 0.2    # tank and rack this far apart in spe
 
 
 def tank_release(ns, joint):
-    """The base aircraft's part: the release latch per side (F22TankGone*) - the add-on's racks fire on it, the ferry
-    fuel goes out of the count on it (fuel_wing_loss)."""
+    """The base aircraft's part of the wing stations' jettison (1.0: four stations, stations_f22.release): the latches
+    per station - the add-on's racks fire on them, the tanks' fuel goes out of the count on them (fuel_wing_loss)."""
+    import stations_f22
     obj, dyn, D = ns['obj'], ns['dyn'], ns['D']
-    at = joint('F22TanksAttached')
+    at = joint('F22TanksBurnt')
     o = lambda type_, name, **f: obj(dyn, type_, name, at, **f) and name + '.Output'
-    o('variable', 'F22JettReq', Value='0.0')
-    air = o('logic_greater', 'F22JettAirborne', Input0='0.5', Input1='OnGroundSensor.Output')
-    armed = o('product', 'F22JettArmed', Inputs=' %s DCBusEssentialOn.Output F22FerryTanks.Output ' % air)
-    keep = o('maximum', 'F22JettKeep', Inputs=' F22JettReq.Output %s ' % armed)        # never back to 0
-    o('event_value', 'F22JettPress', Input=keep, Events=' F22JettReq.Set ')
     btn = D['EmergencyJettisionButton']
     assert btn.type == 'input_button', btn.type
-    btn.set('Events', ' %s F22JettPress.Trigger ' % btn.get('Events').strip(), 'string8')
-    # the same from a key (2026-11-25, MDIvey #54: jettison while watching from outside). Controls.EmergencyJettision
-    # is not in the game's list of assignable commands (docs/reference/ENGINE_CATALOG.md); the gliders' tow release
-    # Controls.HookRelease is, and the F-22 has no other use for it. Received as the ASK 21 / ASG 29 receive it
-    o('input_discrete_momentary', 'F22JettKey', Message='Controls.HookRelease', Range=('tmvector2d', ' 0.0 1.0 '),
-      EventsUp=' ButtonSoundCenterPanel.Trigger F22JettPress.Trigger ')
-    o('logic_confirm_delay', 'F22JettRight', Input='F22JettReq.Output', TimeUp=JETT_RIPPLE_S, TimeDown=0.0001,
-      Threshold=0.5)
-    for side, req in (('Left', 'F22JettReq.Output'), ('Right', 'F22JettRight.Output')):
-        # its console flying away: the console and its reference body (fcs_status) apart in speed by over TANK_WING_DV
-        # for TANK_WING_SEP_S. A torn console leaves at hundreds of m/s2 (15 m/s in well under 0.1 s); the intact one flexes in the violent roll
-        # after the other's loss, a few m/s. Twice both tanks dropped with one console off (in-game 2026-11-13):
-        # first the latch took any pulse of F22SepWing (4 m/s for 0.05 s), then F22SepWing held 0.3 s - its pulses
-        # are held 0.2 s each and come in a row in that roll
-        far = o('logic_greater', 'F22TankWingFar' + side, Input0='F22DvWing%s.Output' % side, Input1='%.1f' % TANK_WING_DV)
-        lost = o('logic_confirm_delay', 'F22TankWingOff' + side, Input=far, TimeUp=TANK_WING_SEP_S, TimeDown=0.0001,
-                 Threshold=0.5)
-        now = o('logic_or', 'F22TankGoneNow' + side, Inputs=' %s %s ' % (req, lost))
-        rate = o('product', 'F22TankGoneRate' + side, Inputs=' %s 50.0 ' % now)
-        held = o('integral_clamped', 'F22TankGoneHeld' + side, Input=rate, Range=' 0.0 1.0 ', Value=0.0)
-        o('logic_greater', 'F22TankGone' + side, Input0=held, Input1='0.5')
-        o('logic_greater', 'F22TankOn' + side, Input0='0.5', Input1='F22TankGone%s.Output' % side)
-        # the kick: EMER JETT only. The rack hangs on the console (tank_addon): a torn console takes its tank along
-        # at once, as a real pylon's tank - kicked off the flying console it hung in the air first and went ~0.3 s
-        # after the console (in-game 2026-11-13). F22TankGone (with the console's loss) still clears the fuel, the
-        # slugs and the hull - unseen, its delay does not show
-        krate = o('product', 'F22TankKickRate' + side, Inputs=' %s 50.0 ' % req)
-        kheld = o('integral_clamped', 'F22TankKickHeld' + side, Input=krate, Range=' 0.0 1.0 ', Value=0.0)
-        o('logic_greater', 'F22TankKick' + side, Input0=kheld, Input1='0.5')
-    print('ferry tanks: EMER JETT kicks each off its rack on the console (%.2f m at %.0f m/s, then a snap), right %.2f s '
-          'after left; light shells, mass in station tanks (loads_f22)' % (EJECT_STROKE, EJECT_SPEED, JETT_RIPPLE_S))
+    stations_f22.release(ns, joint, o, btn)
 
 
-def eject_stroke(o, name, signal, speed, apart=None):
+def eject_stroke(o, name, signal, speed, apart=None, snap=True):
     """An ejector rack's position (m, negative = along -axis) for `signal`: the push at `speed`, the snap
     EJECT_SNAP_S into it, repeated every EJECT_PERIOD for EJECT_TRY_S (until `apart`, if given), then held. `o` makes
     an object (type, name, **fields) and returns it. Returns (objects, position signal)."""
@@ -419,8 +385,10 @@ def eject_stroke(o, name, signal, speed, apart=None):
              o('logic_or', name + 'LateOrDone', Inputs=' %s.Output %s.Output %s' % (name + 'Late', name + 'Done',
                                                                                     apart + ' ' if apart else '')),
              o('logic_and', name + 'Snap', Inputs=' %s.Output %s.Output ' % (name + 'Cmd', name + 'LateOrDone')),
+             # (snap False: a rail launch - the LAU-128's missile leaves under its own thrust, no cartridge; its rack
+             # rides a light pylon body, which a snap's jolt would tear off its mount, 2026-12-09)
              o('mixlinear', name + 'Pos', Input0=name + '.Output', Input1=name + 'Snap.Output', Weight0=-EJECT_STROKE,
-               Weight1=-EJECT_SNAP)]
+               Weight1=-EJECT_SNAP if snap else 0.0)]
     return nodes, name + 'Pos.Output'
 
 
@@ -441,101 +409,6 @@ def _kicked(o, name, base, body, r0, pos, kf, df, kt, dt, fmax, tmax, rack_mass,
           Dtx=dt['x'], Dty=dt['y'], Dtz=dt['z'], ForceMax=fmax, TorqueMax=tmax)]
 
 
-def tank_addon(obj, holder, side, body, cg, fuel, x_span, zc, hull_geometry):
-    """The ferry add-on's part of one tank (make_f22.py, stage 6): the shell's ejector rack (on its console) and
-    breakable joint at the forward lug, its station tank (loads_f22), the lifting hull body, the separation check (IRS of the tank
-    against its rack) and the graphics swap - drawn on the fuselage while it holds (a sprung body moves centimetres
-    against the wing: gaps, as the consoles), on its own body once off. Returns (dynamics, graphics)."""
-    full = {'L': 'Left', 'R': 'Right'}[side]
-    gone = 'F22TankGone%s.Output' % full
-    vec = lambda v: ('tmvector3d', ' %.4f %.4f %.4f ' % tuple(v))
-    eye = ('tmmatrix3d', ' 1.0 0.0 0.0  0.0 1.0 0.0  0.0 0.0 1.0 ')
-    o = lambda type_, name, **f: obj(holder, type_, name, **f)
-    speed = EJECT_SPEED * EJECT_SPREAD[side]
-    y = cg[1]
-    lug = [cg[0] + TANK_LUG_AHEAD, y, cg[2] + 0.55]          # the pylon's lug line, over the shell's centre of gravity
-    hull = 'F22TankHull' + side
-
-    stroke = lambda name, signal, apart=None: eject_stroke(o, name, signal, speed, apart)
-
-    dyn, pos = stroke('F22EjectStroke' + side, 'F22TankKick%s.Output' % full, 'F22TankApart%s.Output' % side)
-    # 0.9.2 (loads_f22): the shell a light body - its mount's stiffness and strength scaled as its mass, so it hangs
-    # and leaves as before; the rest of it and its fuel in a station tank on the console, kept at the shell less the
-    # light body plus the side's ferry fuel as counted (F22FerryFuel*: falls as it burns, 0 once gone or not loaded).
-    # The station tank replaces the fuel slugs (bodies kicked off as the fuel burnt down: the mass followed the fuel in
-    # steps of 453 kg). The hanging tank's drag (its profile and pylon, ~0.07 m2 CdA) on the console while it holds:
-    # the light shell's own aerodynamics are scaled down with it
-    import loads_f22
-    rt = loads_f22.ratio('shell', TANK_SHELL)
-    sc = lambda v: {a: x * rt for a, x in v.items()} if isinstance(v, dict) else v * rt
-    rack, nodes = _kicked(o, 'F22Tank' + side, full + 'Wing', body, lug, pos, sc(TANK_KF), sc(TANK_DF), sc(TANK_KT),
-                          sc(TANK_DT), sc(TANK_FORCE_MAX), sc(TANK_TORQUE_MAX), RACK_MASS)
-    dyn += nodes
-    shell_rest = TANK_SHELL * (1.0 - rt)
-    dyn += [o('product', 'F22MassTank%sShell' % side, Inputs=' F22FerryTanks.Output F22TankOn%s.Output %.1f ' % (full, shell_rest)),
-            o('sum', 'F22MassTank%sWant' % side, Inputs=' F22MassTank%sShell.Output F22FerryFuel%s.Output ' % (side, full))]
-    dyn += loads_f22.station_tank(obj, holder, 'Tank' + side, full + 'Wing', cg, 'F22MassTank%sWant.Output' % side)
-    dyn += [o('product', 'F22TankDragOn' + side, Inputs=' F22FerryTanks.Output F22TankHolds%s.Output ' % side),
-            o('airbrake', 'F22TankDrag' + side, Body=full + 'Wing', R0=vec(cg), X0=vec([1.0, 0.0, 0.0]), Area=TANK_CDA,
-              Cd=1.0, Control='F22TankDragOn%s.Output' % side)]
-    dyn += [
-        o('servoclassic', 'F22TankHullUp' + side, Input=gone, Speed=TANK_HULL_RATE / TANK_HULL_LIFT, P1=1.0),
-        o('mixlinear', 'F22TankHullPos' + side, Input0='F22TankHullUp%s.Output' % side, Input1='F22TankHullUp%s.Output' % side,
-          Weight0=TANK_HULL_LIFT, Weight1=0.0),
-        o('rigidbody', hull, Mass=TANK_HULL_MASS, InertiaLength=vec([0.3, 0.3, 0.3]), R0=vec(lug), B0=eye),
-        o('multibody_joint', 'JointF22TankHull' + side, Body0='Fuselage', Body1=hull, R0=vec(lug),
-          X0=vec([0.0, 0.0, 1.0]), Kp=0.0, Kd=0.0, InputPosition='F22TankHullPos%s.Output' % side, InputLock='1.0',
-          Type=('uint32', '1')),
-        o('collisionhull', 'CollisionF22Tank' + side, Body=hull, Geometry=hull_geometry, K=1.0e7, D=1.0e4),
-        o('inertial_reference_system', 'F22IrsTank' + side, Body=body),
-        o('inertial_reference_system', 'F22IrsRack' + side, Body=rack)]
-    diffs = []
-    for q in ('GroundSpeed', 'VerticalVelocity'):
-        d, n, a = ('F22TankDv%s%s' % (side, q), 'F22TankDvNeg%s%s' % (side, q), 'F22TankDvAbs%s%s' % (side, q))
-        dyn += [o('mixlinear', d, Input0='F22IrsTank%s.Output%s' % (side, q), Input1='F22IrsRack%s.Output%s' % (side, q),
-                  Weight0=1.0, Weight1=-1.0),
-                o('linear', n, Input=d + '.Output', Scaling=-1.0),
-                o('maximum', a, Inputs=' %s.Output %s.Output ' % (d, n))]
-        diffs.append(a + '.Output')
-    dyn += [o('sum', 'F22TankDv' + side, Inputs=' %s ' % ' '.join(diffs)),
-            o('logic_greater', 'F22TankFar' + side, Input0='F22TankDv%s.Output' % side, Input1='%.1f' % TANK_APART_MPS),
-            o('logic_confirm_delay', 'F22TankApart' + side, Input='F22TankFar%s.Output' % side, TimeUp=TANK_APART_S,
-              TimeDown=1.0, Threshold=0.5),
-            # (with the console: its own separation, as the console's drawing swaps - the tank rides it)
-            o('logic_or', 'F22TankOff' + side, Inputs=' %s F22TankApart%s.Output F22SepWing%s.Output ' % (gone, side, full)),
-            o('logic_greater', 'F22TankHolds' + side, Input0='0.5', Input1='F22TankOff%s.Output' % side),
-            # (0.9.2: not loaded - neither the hanging tank nor the light body's copy is drawn)
-            o('logic_invert', 'F22TankNotLoaded' + side, Input='F22FerryTanks.Output'),
-            o('logic_or', 'F22TankHideHung' + side, Inputs=' F22TankOff%s.Output F22TankNotLoaded%s.Output ' % (side, side)),
-            o('logic_or', 'F22TankHideFree' + side, Inputs=' F22TankHolds%s.Output F22TankNotLoaded%s.Output ' % (side, side)),
-            o('output', 'GfxOutF22TankOff' + side, Input='F22TankHideHung%s.Output' % side),
-            o('output', 'GfxOutF22TankHolds' + side, Input='F22TankHideFree%s.Output' % side)]
-    gfx = [o('graphics_input', 'GfxF22TankOff' + side, InputID=('uint32', 'GfxOutF22TankOff%s.Output' % side)),
-           o('graphics_input', 'GfxF22TankHolds' + side, InputID=('uint32', 'GfxOutF22TankHolds%s.Output' % side)),
-           o('bendingbodygraphics', 'Stores_TankK' + side, PositionID=('uint32', full + 'Wing.R'),
-             OrientationID=('uint32', full + 'Wing.Q'), PositionID1=('uint32', 'Fuselage.R'),
-             OrientationID1=('uint32', 'Fuselage.Q'), GeometryList=' Stores_TankK%s ' % side,
-             Range0=(1.0 if side == 'L' else -1.0) * WING_TIP_Y, Range1=(1.0 if side == 'L' else -1.0) * SPLIT_Y,
-             InputHide='GfxF22TankOff%s.Output' % side),     # bends with its console (WING_TIP_Y)
-           o('rigidbodygraphics', 'Stores_Tank' + side, PositionID=('uint32', body + '.R'),
-             OrientationID=('uint32', body + '.Q'), GeometryList=' Stores_Tank%s ' % side,
-             InputHide='GfxF22TankHolds%s.Output' % side),
-           o('rigidbodygraphics', 'HullF22Tank' + side, PositionID=('uint32', hull + '.R'),
-             OrientationID=('uint32', hull + '.Q'), GeometryList=' %s ' % hull_geometry, InputHide='1.0')]
-    return dyn, gfx
-
-
-
-
-# fuel with a lost wing (2026-11-11: "less fuel - is there a system that shuts the tanks, or should it leak beyond
-# the burn?"). The wing tank spans root (y 1.1, 0.189 m2 section) to console (y 4.0, 0.048 m2): split at the break
-# (y 2.6) about a third of it goes with the console at once; the root part is torn open along the break - no valve
-# closes a ruptured tank, it drains (WING_LEAK, estimate: ~20 s for a full root part). The fuselage tanks lose
-# nothing beyond the burn: the wing transfer lines feed through check valves (wing -> fuselage only) and the refuel and
-# vent valves are shut outside refuelling (usual fighter practice; the F-22's plumbing is not public). The engines then
-# draw on what is left - the other wing, then the feed tanks. A ferry tank (on the console's pylon) goes with it.
-# The burn accounting (make_f22.py 'fuel burn': closed forms of the fuel used, transfer -> wing -> feed) gave the lost
-# wing's share back as free fuel: the wing and feed stages are integrals of what each tank gives now
 WING_LEAK = 15.0                     # kg/s out of a torn wing root tank
 
 
@@ -551,32 +424,11 @@ def fuel_wing_loss(ns, joint):
         area = lambda y: a0 + (a1 - a0) * (y - y0) / (y1 - y0)
         vol = lambda ya, yb: (yb - ya) * (area(ya) + area(yb)) / 2
         share[side] = vol(SPLIT_Y, y1) / vol(y0, y1)
-    # the ferry tanks: one per console pylon, shared burn (make_f22.py); the lost one's fuel out of the count - lost
-    # with its console or jettisoned (F22TankGone*, tank_release)
-    for side in ('Left', 'Right'):
-        sep = 'F22SepWing%s.Output' % side
-        gone = 'F22TankGone%s.Output' % side
-        o('logic_greater', 'F22FuelWingOn' + side, Input0='0.5', Input1=sep)
-        # (the side's tank as shown - after a first loss the other side holds all that is left; held from the frame
-        # before the separation)
-        o('state_frozen', 'F22FerryHeld' + side, Input='F22FerryFuel%s.Output' % side, InputEnable='F22TankOn%s.Output' % side,
-          Value=0.0)
-        o('product', 'F22FerryLost' + side, Inputs=' F22FerryHeld%s.Output %s ' % (side, gone))
-    o('sum', 'F22FerryLost', Inputs=' F22FerryLostLeft.Output F22FerryLostRight.Output ')
-    burnt = joint('F22TanksBurnt')
-    full = burnt.get('Inputs').split()[1]
-    o('mixlinear', 'F22FerryCap', Input0=full, Input1='F22FerryLost.Output', Weight0=1.0, Weight1=-1.0)
-    burnt.set('Inputs', ' F22TanksBurntRaw.Output F22FerryCap.Output ', 'string8')
-    o('mixlinear', 'F22FerryLeft0', Input0='F22TanksLeft.Output', Input1='F22FerryLost.Output', Weight0=1.0, Weight1=-1.0)
-    o('maximum', 'F22FerryLeft', Inputs=' F22FerryLeft0.Output 0.0 ')
-    for side, other in (('Left', 'Right'), ('Right', 'Left')):
-        o('linear', 'F22FerryShare' + side, Input='F22TankGone%s.Output' % other, Scaling=0.5, Offset=0.5)
-        o('product', 'F22FerryFuel' + side, Inputs=' F22FerryLeft.Output F22TanksAttached.Output F22FerryShare%s.Output '
-          'F22TankOn%s.Output ' % (side, side))
-        joint(side + 'OuterExternalTankFuel').set('Input', 'F22FerryFuel%s.Output' % side, 'string8')
-    o('logic_greater', 'F22FerryHasFuel', Input0='F22FerryCap.Output', Input1='F22TanksBurntRaw.Output')
-    o('product', 'F22FerryGiving', Inputs=' F22FerryHasFuel.Output F22TanksAttached.Output ')
-    o('logic_greater', 'F22FerryNotGiving', Input0='0.5', Input1='F22FerryGiving.Output')
+    for side in ('Left', 'Right'):              # the console's own wing tank still on
+        o('logic_greater', 'F22FuelWingOn' + side, Input0='0.5', Input1='F22SepWing%s.Output' % side)
+    # the wing stations' tanks (1.0, stations_f22.fuel): shared burn, a lost one's fuel out of the count
+    import stations_f22
+    stations_f22.fuel(o, joint)
     # what the internal tanks give now, once the fuselage transfer tanks are empty (their closed form stays)
     o('logic_greater', 'F22TransferEmpty', Input0='FuelUsedAfterTransfer.Output', Input1='0.001')
     o('product', 'F22WingStageFlow', Inputs=' FuelFlowTotal.Output F22FerryNotGiving.Output F22TransferEmpty.Output ')

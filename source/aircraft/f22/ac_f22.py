@@ -44,6 +44,16 @@ REMOVE_FACES = [dict(material=r'^F22_ACC$', box=((7.63, 0.10, 1.112), (7.735, 0.
                 dict(material=r'^F22_(ACC|SCREEN)$', centre=(7.6819, 0.2352, 1.0689),
                      axes=((-0.4336, 0.269, -0.86), (0.3782, -0.8119, -0.4447), (-0.8179, -0.518, 0.2503)),
                      ranges=((-0.045, 0.045), (-0.03, 0.05), (-0.10, 0.015)), mirror_y=True, note='lens units')]
+# single-sheet parts drawn from both sides (export_parts two_sided): the HUD frame - its walls in the DCS model are one
+# sheet without thickness, seen from the pilot's side only; from outside the ground showed through them (free camera,
+# 2026-12-10): the cockpit model's HUD frame - its posts and arch in the hood object (CP_edm_obj.012, F22_HOOD: 5090
+# faces, 3050 open edges in the box; the first try doubled only the UFC object's base and the slits stayed, in-game),
+# the base in the UFC object behind the ICP (x > 7.70). The only HUD frame in the game (the exterior model's 'hud
+# align' is in EXCLUDE_NAME). Offline check: culled render from behind the HUD, 800-7200 background pixels closed
+TWO_SIDED = [dict(object=r'^CP_edm_obj\.012$', box=((7.68, -0.13, 1.05), (7.95, 0.13, 1.40)),
+                  note='HUD frame posts and arch, cockpit model'),
+             dict(object=r'^CP_edm_obj\.008$', box=((7.70, -0.115, 1.00), (8.01, 0.115, 1.19)),
+                  note='HUD base, cockpit model')]
 GLASS_KIND = re.compile(r'glass', re.I)
 # exterior canopy gold (2026-10-22): tried GLASS_OUTSIDE = dict(tint=(0.85, 0.58, 0.08) - the mod's F22_GLASS
 # colour - opacity=0.22, specular=(0.46, 0.32, 0.05)): in the game the canopy came out bright pale blue and stood out
@@ -60,9 +70,10 @@ UV_GRID_MATERIAL = None        # 'f22_ufc' for the diagnostic grid
 UV_GRID_CELLS = 32
 # Aerofly culls back faces: export every triangle as authored in DCS (see tools/export_parts.py SINGLE_SIDED)
 SINGLE_SIDED = True
-# full resolution (4096, as in DCS) for the skin and the cockpit seen at arm's length (2048 made the panels mushy);
-# the ejection seat behind the pilot stays at 2048
-FULL_RES = re.compile(r'^(f-22a_default|f22_(?!taxi|glass|aces))', re.I)
+# full resolution (4096, as in DCS) for the skin and the cockpit seen at arm's length (2048 made the panels mushy).
+# The ejection seat too since 2026-12-10: at 2048 its lettering beside the pilot - EMERGENCY MANUAL CHUTE, the oxygen
+# bottle's, the seat's placards - was a blur in the game (the user's screenshots; ~10 px tall in the DCS 4096 map)
+FULL_RES = re.compile(r'^(f-22a_default|f22_(?!taxi|glass))', re.I)
 # interior shader (the game's 'Brighten aircraft interior' setting and the cockpit lighting act on these): the
 # cockpit model's textures F22_* (not the exterior lamp/glass textures f22_taxi_light, f22_glass*), and the pilot's suit
 # and helmet (with the exterior shader the cloth shone like the painted skin); the mirror visor keeps the exterior one
@@ -106,9 +117,15 @@ BAKE_FLOOD = dict(materials=['F22_PANEL_LEFT', 'F22_PANEL_RIGHT', 'F22_PANEL_FRO
                   # blank rear plates through gaps; from here 80 - 87 %
                   lamps=[((x, s * 0.44, 0.84), (x + 0.02, s * 0.40, 0.62), 0.04, 120.0, 5.0)
                          for x in (7.22, 7.38, 7.52) for s in (1, -1)])
-LABEL_ILLUMINATION = [(re.compile(r'^F22_PANEL_(LEFT|RIGHT)$', re.I), 1),
-                      (re.compile(r'^F22_LABLES$', re.I), 2, 'F22_LABLES_GREEN'),
-                      (re.compile(r'^F22_(PANEL_FRONT|SCREEN)$', re.I), 2)]
+# (1.0, 2026-12-10: DAY white / NIGHT green on the DAY/NIGHT toggle) every lettering mask goes into both lettering
+# channels - 1 green (lit at NIGHT), 2 white (lit at DAY); which knob lights them is the graphics object's: the side
+# consoles are a part of their own (STATIC_PARTS P_Consoles) on the CONSOLE knob, the rest on INST PNL (make_f22.py).
+# F22_MFD (the bezel keys' frames, the knobs' rings) and F22_SWITCH (the console knobs' pointers): the DCS masks the
+# first builds left out (ApfelFlieger: the keys round the MFDs unlit)
+LETTERING_CHANNELS = (1, 2)
+LABEL_ILLUMINATION = [(re.compile(r'^F22_PANEL_(LEFT|RIGHT)$', re.I), k) for k in LETTERING_CHANNELS] + \
+                     [(re.compile(r'^F22_LABLES$', re.I), k, 'F22_LABLES_GREEN') for k in LETTERING_CHANNELS] + \
+                     [(re.compile(r'^F22_(PANEL_FRONT|SCREEN|MFD|SWITCH)$', re.I), k) for k in LETTERING_CHANNELS]
 
 # DCS argument -> how Aerofly drives it ('table': a sampled DCS animation table driven by a dynamics output). Directions
 # are checked with the sampled tables before the first conversion (docs/PORTING_GUIDE.md, lessons).
@@ -203,7 +220,7 @@ COCKPIT_DRIVERS = {
     # LDG / OFF / TAXI (make_f22.py): switch 0 TAXI (aft, -1), 1 OFF (0), 2 LDG (forward, +1)
     709: dict(kind='table', source='LandingLightSwitch', range=(-1.0, 1.0), map=[(0.0, 0.0), (1.0, 0.5), (2.0, 1.0)]),
     710: dict(kind='table', source='ParkingBrake', range=(0.0, 1.0)),
-    711: dict(kind='table', source='EmergencyJettisionButton', range=(0.0, 1.0)),
+    711: dict(kind='table', source='F22EmerCapPos', range=(0.0, 1.0)),          # EMER JETT cap (stations_f22)
     714: dict(kind='table', source='FormationLightBrightnessKnob', range=(0.0, 1.0)),
     # NAV knob: 5 detents OFF / DIM / MED / BRT / FLASH (make_f22.py NAV_STEPS) from the F/A-18 knob's 0..1
     715: dict(kind='table', source='PositionLightBrightnessKnob', range=(0.0, 0.4),
@@ -256,7 +273,7 @@ LAMPS = [
 LAMP_COLOURS = {'Formation': (0.10, 0.80, 0.50), 'Landing': (1.0, 0.96, 0.88), 'Taxi': (1.0, 0.96, 0.88),
                 'NavRed': (1.0, 0.02, 0.01), 'NavGreen': (0.02, 1.0, 0.12),
                 'GearNose': (0.25, 1.0, 0.35), 'GearLeft': (0.25, 1.0, 0.35), 'GearRight': (0.25, 1.0, 0.35),
-                'BattLamp': (1.0, 0.6, 0.1), 'GearHandle': (1.0, 0.07, 0.03),
+                'BattLamp': (1.0, 0.6, 0.1), 'GearHandle': (1.0, 0.05, 0.02),
                 'GearNoseAmber': (1.0, 0.6, 0.1), 'GearLeftAmber': (1.0, 0.6, 0.1), 'GearRightAmber': (1.0, 0.6, 0.1)}
 
 # measurement helpers
@@ -302,10 +319,111 @@ def _gear_label_light():
     return np.repeat(i[..., None], 3, axis=2).astype(np.float32)
 
 
+def _gear_handle_glow(n=1024):
+    """The lit gear handle wheel as red plastic lit from inside (1.0, the user 2026-12-10: the flat lamp read as an
+    orange blob). Its texture (F22_SWITCH) is plain maroon there - the ridges are geometry - so the light map is made
+    from the shape, in the wheel's own UVs (the lamp copy keeps the handle's): on the rim the ridges' crests bright and
+    the grooves dark (the plastic thicker there), the end faces brightest at the middle, dimmer to the rim (the bulb
+    behind them). Faces of the wheel as _gear_handle_light picks them (19 mm about the grip's centre). Runs in Blender
+    (the export); elsewhere, or with the handle missing, the plain white lens."""
+    import numpy as np
+    try:
+        import bpy
+        from mathutils import Vector
+    except ImportError:
+        return np.ones((64, 64, 3), np.float32)
+    o = bpy.data.objects.get('CP__7.003')
+    if o is None or not o.data.uv_layers:
+        print('WARNING gear handle glow: CP__7.003 not found, plain lens')
+        return np.ones((64, 64, 3), np.float32)
+    centre = Vector(CLICK_GRIPS['GearLever'][0])
+    M, me = o.matrix_world, o.data
+    uv = me.uv_layers.active.data
+    faces = [p for p in me.polygons if all((M @ me.vertices[v].co - centre).length <= 0.019 for v in p.vertices)]
+    pts = np.array([tuple(M @ me.vertices[v].co) for p in faces for v in p.vertices])
+    mid = pts.mean(axis=0)
+    axis = np.linalg.eigh(np.cov((pts - mid).T))[1][:, 0]          # a short cylinder: its least extent is its axis
+    # refined on the end faces' normals (the first guess leans with the bit of stem inside the 19 mm), and the centre
+    # on the rim's vertices: off-axis, a ridge read brighter on one side of the wheel than on the other
+    nrms = np.array([tuple((M.to_3x3() @ p.normal).normalized()) for p in faces])
+    for _ in range(3):
+        d = nrms @ axis
+        ends = np.abs(d) > 0.8
+        axis = (nrms[ends] * np.sign(d[ends])[:, None]).sum(axis=0)
+        axis /= np.linalg.norm(axis)
+    side_pts = np.array([tuple(M @ me.vertices[v].co) for p, e in zip(faces, np.abs(nrms @ axis) > 0.8) if not e
+                         for v in p.vertices])
+    for _ in range(5):                                                 # the axis line: least-squares circle centre
+        q = side_pts - mid
+        q -= np.outer(q @ axis, axis)
+        u_ = np.cross(axis, [1.0, 0.0, 0.0] if abs(axis[0]) < 0.9 else [0.0, 1.0, 0.0])
+        u_ /= np.linalg.norm(u_)
+        w_ = np.cross(axis, u_)
+        A = np.c_[2 * (q @ u_), 2 * (q @ w_), np.ones(len(q))]
+        b = (q @ u_) ** 2 + (q @ w_) ** 2
+        cu, cw, _c = np.linalg.lstsq(A, b, rcond=None)[0]
+        mid = mid + cu * u_ + cw * w_
+    rel = pts - mid
+    r_all = np.linalg.norm(rel - np.outer(rel @ axis, axis), axis=1)
+    r_hi = r_all.max()
+    # the crests' radius round the rim, in 10 deg bins (the wheel is 0.25 mm out of round - as much as a quarter of the
+    # 1.1 mm grooves: against one radius the ridges dimmed along half the rim)
+    u_ = np.cross(axis, [1.0, 0.0, 0.0] if abs(axis[0]) < 0.9 else [0.0, 1.0, 0.0])
+    u_ /= np.linalg.norm(u_)
+    w_ = np.cross(axis, u_)
+    ang = lambda q: int(((np.degrees(np.arctan2(q @ w_, q @ u_)) + 180.0) // 10) % 36)
+    crest = np.zeros(36)
+    for q, r in zip(rel, r_all):
+        crest[ang(q)] = max(crest[ang(q)], r)
+    crest[crest == 0] = r_hi
+    GROOVE = 0.0011                                                    # m, crest to groove (measured)
+    img = np.zeros((n, n), np.float32)
+    seen = np.zeros((n, n), bool)
+    me.calc_loop_triangles()
+    picked = {p.index for p in faces}
+    rot = M.to_3x3()
+
+    def glow(li, end_face):
+        q = np.array(tuple(M @ me.vertices[me.loops[li].vertex_index].co)) - mid
+        r = np.linalg.norm(q - (q @ axis) * axis)
+        if end_face:
+            return 1.0 - 0.45 * min(r / r_hi, 1.0) ** 1.5
+        t = np.clip((r - (crest[ang(q)] - GROOVE)) / GROOVE, 0.0, 1.0)
+        return 0.40 + 0.60 * t ** 1.5
+
+    # (the mesh's own triangles: a fan from one corner of the rim's long faces smeared the ridges into a dark middle)
+    for tri in me.loop_triangles:
+        if tri.polygon_index not in picked:
+            continue
+        nrm = np.array(tuple((rot @ me.polygons[tri.polygon_index].normal).normalized()))
+        end_face = abs(nrm @ axis) > 0.7
+        (x0, y0, g0), (x1, y1, g1), (x2, y2, g2) = [(uv[li].uv[0] * n, uv[li].uv[1] * n, glow(li, end_face))
+                                                    for li in tri.loops]
+        xa, xb = int(max(min(x0, x1, x2) - 1, 0)), int(min(max(x0, x1, x2) + 2, n))
+        ya, yb = int(max(min(y0, y1, y2) - 1, 0)), int(min(max(y0, y1, y2) + 2, n))
+        if xa >= xb or ya >= yb:
+            continue
+        ys, xs = np.mgrid[ya:yb, xa:xb] + 0.5
+        det = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        if abs(det) < 1e-9:
+            continue
+        w0 = ((y1 - y2) * (xs - x2) + (x2 - x1) * (ys - y2)) / det
+        w1 = ((y2 - y0) * (xs - x2) + (x0 - x2) * (ys - y2)) / det
+        w2 = 1.0 - w0 - w1
+        m = (w0 >= -0.02) & (w1 >= -0.02) & (w2 >= -0.02)
+        img[ya:yb, xa:xb][m] = (w0 * g0 + w1 * g1 + w2 * g2)[m]
+        seen[ya:yb, xa:xb] |= m
+    img[~seen] = 0.7                                                   # (texels the wheel does not use)
+    print('gear handle glow: %d faces, %.1f %% of the map, mean %.2f' % (len(faces), 100.0 * seen.mean(), img[seen].mean()))
+    return np.repeat(np.clip(img, 0, 1)[..., None], 3, axis=2)
+
+
 _GEAR_PLATE = dict(off=(0.10, 0.11, 0.10), specular=0.04, gloss=0.6, reflection=0.03, light=_gear_label_light)
 LAMP_SURFACE = {'Formation': dict(off=(0.33, 0.36, 0.32), specular=0.06, gloss=0.3, reflection=0.02, light=_formation_light),
                 'GearNose': _GEAR_PLATE, 'GearLeft': _GEAR_PLATE, 'GearRight': _GEAR_PLATE, 'BattLamp': _GEAR_PLATE,
-                'GearNoseAmber': _GEAR_PLATE, 'GearLeftAmber': _GEAR_PLATE, 'GearRightAmber': _GEAR_PLATE}
+                'GearNoseAmber': _GEAR_PLATE, 'GearLeftAmber': _GEAR_PLATE, 'GearRightAmber': _GEAR_PLATE,
+                # (1.0) glossy red plastic over the shape's light map, not a flat lens
+                'GearHandle': dict(off=(0.30, 0.02, 0.015), specular=0.55, gloss=0.92, reflection=0.12, light=_gear_handle_glow)}
 
 # painted formation strips on f-22a_default: UV boxes (found by projecting the DCS glow boxes onto the skin), a point
 # near each strip and its outward normal (the outer and inner skins of the fins and the nose share UVs). None =
@@ -346,6 +464,9 @@ def TEXTURE_HOOK(out, name, X):
     if name.upper() in COCKPIT_WEAR:
         _cockpit_wear(out, name, X)
         return
+    if name == 'gpu_cart_cart':
+        _gpu_cart_link(out, name, X)
+        return
     if name != 'f_22a_default':
         return
     path = os.path.join(out, name + '_color.png')
@@ -354,6 +475,38 @@ def TEXTURE_HOOK(out, name, X):
     paint_out_strips(rgb)
     _paint_out_decor(rgb)
     X.save_png(path, rgb, limit=c.shape[1])
+
+
+# the power cart's door: the source mod's web address under the WARNING stencil, turned a quarter (reads downward,
+# letter tops toward +u) - box on the 2048 map, rows top-down: (row0, row1, col0, col1) of the old letters
+GPU_LINK_BOX = (1794, 1973, 1496, 1506)
+GPU_LINK_TEXT = 'GITHUB.COM/K1LYAS'      # the author's profile in its place (1.0, 2026-12-10: the user's choice)
+
+
+def _gpu_cart_link(out, name, X):
+    """Paint the old address out with the door around it (each row between the columns either side of it) and stencil
+    GPU_LINK_TEXT in the old letters' colour, the same way round, centred where they were (credit to the source mod
+    stays in the README and the package docs)."""
+    import numpy as np
+    import ground_f22
+    path = os.path.join(out, name + '_color.png')
+    c = X.load_image(path)
+    rgb = c[..., :3].copy()
+    H, W = rgb.shape[:2]
+    k = W / 2048.0
+    r0, r1, c0, c1 = GPU_LINK_BOX
+    b0, b1 = int((H - 1) - (r1 + 4) * k), int((H - 1) - (r0 - 4) * k) + 1         # rows bottom-up, 4 px margin
+    a0, a1 = int((c0 - 4) * k), int((c1 + 4) * k) + 1
+    box = rgb[b0:b1, a0:a1]
+    ink = np.median(box[box.mean(axis=2) < 0.6 * np.median(box.mean(axis=2))], axis=0)
+    left, right = rgb[b0:b1, a0 - 2], rgb[b0:b1, a1 + 1]
+    t = np.linspace(0, 1, a1 - a0)[None, :, None]
+    rgb[b0:b1, a0:a1] = left[:, None] * (1 - t) + right[:, None] * t
+    unit = 10.0 / 6 * k                                                            # 10 px cap height (old ascenders 11)
+    centre = (c0 * k, (H - 1) - (r0 + r1) / 2 * k)
+    ground_f22._draw_text(rgb, np.zeros((H, W), np.float32), GPU_LINK_TEXT, centre, (0.0, -unit), (unit, 0.0),
+                          tuple(float(v) for v in ink), weight=0.55)
+    X.save_png(path, rgb, limit=W)
 
 
 def paint_out_strips(rgb):
@@ -1407,12 +1560,7 @@ def _store_objects(X, tex_dir):
         STORE_MAPS[d['material']] = d['maps']
         objs.append(make(d['name'], d['verts'], d['faces'], d['uvs'], d['smooth'], 'store:' + d['material'], d['part'],
                          d['nodes'], d['args']))
-        # the ferry tanks twice (breakage_f22.tank_addon): 'Stores_TankK<side>' drawn on the fuselage while the tank
-        # holds - its sprung joint gives centimetres under load, a gap at the wing - 'Stores_Tank<side>' on its own
-        # body once it is jettisoned. One geometry cannot be drawn by two graphics objects: two parts
-        if d['part'].startswith('Stores_Tank'):
-            objs.append(make(d['name'] + 'K', d['verts'], d['faces'], d['uvs'], d['smooth'], 'store:' + d['material'],
-                             'Stores_TankK' + d['part'][-1], d['nodes'], d['args']))
+        # (1.0: the wing stations' pieces come twice from stores_f22.aircraft_stores - held 'K' / free copies)
         # the missiles twice as well (weapons_f22, 0.9.2): held on the fuselage / on the trapeze, and a copy on the
         # missile's own body from its release on - the AIM-9X copy where the trapeze holds it fully swung out
         if d['part'].startswith('Stores_AIM120_'):
@@ -1430,10 +1578,11 @@ def _store_objects(X, tex_dir):
     for d in ground_f22.objects(_ground_cart_top()):
         objs.append(make(d['name'], d['verts'], d['faces'], d['uvs'], d['smooth'], 'store:' + d['material'], d['part'],
                          oriented=d.get('oriented', True)))
-    for side, y in (('L', S.CONN['Pylon2'][1]), ('R', S.CONN['Pylon10'][1])):
-        v, f = S.tank_hull(y)
-        objs.append(make('ColStoreTank' + side, v, f, [tuple((0.5, 0.5) for _ in q) for q in f], [False] * len(f),
-                         'store:store_tank', 'ColStoreTank' + side))
+    import stations_f22
+    for st in stations_f22.ST:                  # (1.0) each wing station's tank hull (stations_f22.addon)
+        v, f = S.tank_hull(st)
+        objs.append(make('ColStoreTank' + st, v, f, [tuple((0.5, 0.5) for _ in q) for q in f], [False] * len(f),
+                         'store:store_tank', 'ColStoreTank' + st))
     print('stores: %d objects (%s)' % (len(objs), ', '.join(sorted({o['aerofly_part'] for o in objs}))))
     return objs
 
@@ -1544,7 +1693,7 @@ DISPLAY_CAPS.update({'DisplayICP%d' % (i_ + 1): 'icp%d' % (i_ + 1) for i_ in ran
 
 
 def DISPLAY_SYMBOLS(out_dir, name, X):
-    """Picture sprites of our MFD pages (mfd_symbols.py: the aircraft with its bays and tanks, the N2 gauge) in the free
+    """Picture sprites of our MFD pages (mfd_symbols.py: the SMS front view, the N2 gauge) in the free
     corners of the display2 atlas's colour map - the pages draw them with texture_animation_rectangle (2026-11-22)."""
     if name != 'display2':
         return
@@ -1552,18 +1701,7 @@ def DISPLAY_SYMBOLS(out_dir, name, X):
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
         sys.path.insert(0, here)
-    import subprocess
-    import bpy
     import mfd_symbols
-    # the model's top-view masks (mfd_silhouette.py), rendered from the exported model when missing or older than the
-    # script (as the display caps' pictures)
-    pages = os.path.join(here, 'work', 'mfd_pages')
-    script = os.path.join(here, 'mfd_silhouette.py')
-    masks = {k: os.path.join(pages, 'sil_%s.png' % k) for k in ('airframe', 'canopy', 'fins')}
-    if any(not os.path.exists(m) or os.path.getmtime(m) < os.path.getmtime(script) for m in masks.values()):
-        subprocess.run([bpy.app.binary_path, '--background', os.path.join(here, 'work', 'f22_exported.blend'),
-                        '--python', script, '--', pages], check=True, stdout=subprocess.DEVNULL)
-    mfd_symbols.set_masks(**{k: X.load_image(m)[..., 0] > 0.5 for k, m in masks.items()})
     path = os.path.join(out_dir, name + '_color.png')
     img = X.load_image(path)[..., :3].copy()           # rows from the bottom, as the atlas
     assert img.shape[0] == mfd_symbols.ATLAS, img.shape
@@ -1936,7 +2074,10 @@ CLICK_POINTS = [
 # and fly away with it; the stubs and the fin bases are parts of their own on the fuselage, swapped on the loss
 # (breakage_f22.damage_graphics).
 BREAK_BODIES = {225: 'LeftWing', 215: 'RightWing', 243: 'LeftVerticalStabilizer', 242: 'RightVerticalStabilizer'}
-STATIC_PARTS = {'D_FinLeftBase': r'^FIN_L_BOTTOM$', 'D_FinRightBase': r'^FIN_R_BOTTOM$'}
+STATIC_PARTS = {'D_FinLeftBase': r'^FIN_L_BOTTOM$', 'D_FinRightBase': r'^FIN_R_BOTTOM$',
+                # the side consoles' panels and their static knobs with lit pointers (the CONSOLE knob's lettering,
+                # make_f22.py 'cockpit night lighting'; names measured 2026-12-10 on the exported model)
+                'P_Consoles': r'^CP_edm_obj\.(002|011)$|^CP__3\.(01[3-9]|02[01])$'}
 HIDDEN_PARTS = {r'^WING_L_(IN|INSIDE)_DAM$': 'D_WingLeftStub', r'^(WING_R_IN_DAM|WINR_INSIDE_DAM)$': 'D_WingRightStub',
                 r'^FIN_L_BOTTOM_DAM$': 'D_FinLeftStub', r'^FIN_R_BOTTOM_DAM$': 'D_FinRightStub'}
 

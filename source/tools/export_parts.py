@@ -1125,7 +1125,29 @@ def main():
         out = [(mat_index[n], pos, nrm, uv)]
         if n in (GLASS_OUT, GLASS_PLAIN):
             out.append((mat_index[GLASS_IN],) + T.reversed_faces(pos, nrm, uv))
+        back = two_sided(o, pos)
+        if back is not None and back.any():
+            k3 = np.repeat(back, 3)
+            out.append((mat_index[n],) + T.reversed_faces(pos[k3], nrm[k3], uv[k3]))
+            print('parts: %s drawn two-sided: %d triangles' % (o.name, int(back.sum())))
         return out
+
+    def two_sided(o, pos):
+        """ac TWO_SIDED [dict(object=<regex>, optional region as REMOVE_FACES)]: the triangles of a single-sheet part
+        (no thickness, built to be seen from one side - the HUD frame's walls showed the ground through them from
+        outside) get a reversed copy. -> mask per triangle, None when no entry matches."""
+        import face_filter as FF
+        mask = None
+        p3 = pos.reshape(-1, 3, 3)
+        for entry in getattr(C, 'TWO_SIDED', ()):
+            if not re.search(entry['object'], o.name):
+                continue
+            if 'box' in entry or 'centre' in entry:
+                m = np.array([FF.face_inside(entry, t) for t in p3], bool)
+            else:
+                m = np.ones(len(p3), bool)
+            mask = m if mask is None else mask | m
+        return mask
 
     def glass_outer_shell(pos, nrm, uv):
         """DCS canopies are often two coincident shells back to back (outward + inward faces). With the inside copy

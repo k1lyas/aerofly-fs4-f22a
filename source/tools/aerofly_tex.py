@@ -226,6 +226,13 @@ def write_illumination_texture(out_dir, name, level, size=512, masks=None, flood
     base = os.path.join(out_dir, name)
     src = flood if flood is not None else load_image(base + '_ambient.png')[..., 0]
     ao = fit_size(np.asarray(src, np.float32)[..., None], size)[..., 0]
+    if masks:
+        # lettering masks keep their detail: a material with a plain (64 px) ambient map gave a 64 px lighting map,
+        # the masks squeezed into it (F22_SCREEN / F22_SWITCH lettering a blur until 2026-12-10)
+        n = max(ao.shape[0], min(size, 2048))
+        if ao.shape[0] < n and n % ao.shape[0] == 0:
+            k = n // ao.shape[0]
+            ao = np.repeat(np.repeat(ao, k, axis=0), k, axis=1)
     rgb = np.zeros(ao.shape + (3,), np.float32)
     rgb[..., 0] = np.clip(ao * level, 0, 1)
     for ch, mask in (masks or {}).items():

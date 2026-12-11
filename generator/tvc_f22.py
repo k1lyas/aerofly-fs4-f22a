@@ -71,6 +71,9 @@ DIRECT_HARD = 0.10                  # rad of stabilator per full stick
 # wing joints rang and broke in the air with the peak still 10.3 g (in-game 2026-11-09, twice). Over 2 s the load
 # changes slower than the wings' ~8 Hz, they follow it without ringing
 DIRECT_FADE_RATE = 0.5              # 1 / s
+# stabilator travel (rad of the joint; negative = trailing edge up, nose up): the F-22's is not public - the F/A-18's,
+# whose laws fly it: 24 deg trailing edge up, 10.5 down
+STAB_TEU_DEG, STAB_TED_DEG = 24.0, 10.5
 # The stabilator command alone hardly moved the nozzles in steady flight ('static'), and not at all on the ground below
 # 95 kt: the stick also feeds them directly. It adds no loop gain, the controller closes around it.
 STICK_FEED = math.radians(8.0)
@@ -210,11 +213,16 @@ def apply(dyn):
               Weight0=1.0, Weight1=1.0),
         _node('mixlinear', 'F22RightTailCommand', Input0='F22TailPitch.Output', Input1='F22TailRoll.Output',
               Weight0=1.0, Weight1=-1.0),
-    ):
+    ) + tuple(n for side in ('Left', 'Right') for n in (
+        # the travel (1.0 stage 1): nothing limited the sum of the Hornet's law, DIRECT's loop and stick - near zero
+        # airspeed in DIR the stabilators swung far past any real travel (in game 2026-12-07)
+        _node('minimum', 'F22%sTailTed' % side, Inputs=' F22%sTailCommand.Output %.4f ' % (side, math.radians(STAB_TED_DEG))),
+        _node('maximum', 'F22%sTailLimited' % side,
+              Inputs=' F22%sTailTed.Output %.4f ' % (side, -math.radians(STAB_TEU_DEG))))):
         dyn.children.insert([c.name for c in dyn.children].index('GfxOutVectorPitch'), o)
     # (the ICAWS FCS line also lights in DIRECT: make_f22.py F22FcsIcaws)
-    dyn.find('ServoLeftStabilator').set('Input', 'F22LeftTailCommand.Output')
-    dyn.find('ServoRightStabilator').set('Input', 'F22RightTailCommand.Output')
+    dyn.find('ServoLeftStabilator').set('Input', 'F22LeftTailLimited.Output')
+    dyn.find('ServoRightStabilator').set('Input', 'F22RightTailLimited.Output')
     # MASTER ARM: the Hornet's jump of the MFDs to STORES / RADAR on arming goes (no stores page to jump to)
     dyn.find('MasterArmSafeSwitch_SetToArm').set('Events', ' SimulationMode.Reset ')
     # the vector replaces the Hornet's rudder toe-in on the take-off rotation

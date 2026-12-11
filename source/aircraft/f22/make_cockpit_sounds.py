@@ -1,10 +1,9 @@
 """Cockpit sounds of the F-22, written to sounds/cockpit (22.05 kHz mono 16 bit, as the SDK samples; the converter makes the .tsb).
 
-    Blender --background --factory-startup --python make_cockpit_sounds.py        (needs numpy; voices need macOS `say`)
+    Blender --background --factory-startup --python make_cockpit_sounds.py        (needs numpy)
 
 Voices: since 2026-11-16 make_voices_kokoro.py writes voice_*.wav (Kokoro-82M, Apache 2.0, voice af_heart chosen by ear) - this
-script leaves them alone. The old way, macOS Samantha through the same intercom band (personal, non-commercial use only, never for a published
-package), still runs with F22_MACOS_VOICES=1. The rest is synthesised here, ours:
+script leaves them alone. The rest is synthesised here, ours:
   flow_noise - air along the canopy, broadband and soft: quiet in a pressurised cockpit, no whistle
   buffet     - low rumble of the airframe near the limits
   marker_*   - ILS marker tones as on any receiver: outer 400 Hz dashes, middle 1300 Hz dot-dash, inner 3000 Hz dots
@@ -40,26 +39,6 @@ def bandpass(x, low, high, order=4):
     return np.fft.irfft(np.fft.rfft(x, n) * g, n)[:len(x)]
 
 
-def voice(name, text, rate=165):
-    if not os.environ.get('F22_MACOS_VOICES'):       # the voices are make_voices_kokoro.py's
-        return
-    with tempfile.TemporaryDirectory() as d:
-        a, b = os.path.join(d, 'v.aiff'), os.path.join(d, 'v.wav')
-        subprocess.check_call(['say', '-v', 'Samantha', '-r', str(rate), '-o', a, text])
-        subprocess.check_call(['afconvert', '-f', 'WAVE', '-d', 'LEI16@%d' % SR, '-c', '1', a, b])
-        with wave.open(b) as w:
-            x = np.frombuffer(w.readframes(w.getnframes()), '<i2') / 32768.0
-    on = np.nonzero(np.abs(x) > 0.01)[0]
-    x = x[max(0, on[0] - 110):on[-1] + 440]
-    y = bandpass(x, 320.0, 3800.0)
-    y = y * 0.2 / np.sqrt((y ** 2).mean())
-    y = np.tanh(2.2 * y) / np.tanh(2.2)                    # a little saturation, as a headset
-    y = y * 0.16 / np.sqrt((y ** 2).mean())
-    y = y * min(1.0, 0.85 / np.abs(y).max())
-    n = min(220, len(y) // 4)
-    y[:n] *= np.linspace(0, 1, n)
-    y[-n:] *= np.linspace(1, 0, n)
-    write(name, y)
 
 
 def loop_noise(seconds, shape, level):
@@ -87,21 +66,12 @@ def keyed(freq, pattern, seconds=2.0, level=0.3):
     return tone * env * level
 
 
-voice('voice_pullup', 'Pull up.')
-voice('voice_altitude', 'Altitude.')
-voice('voice_bingo', 'Bingo fuel.')
-voice('voice_overg', 'Over G.')
 write('flow_noise', loop_noise(6.0, lambda f: 1 / np.sqrt(1 + (f / 500.0) ** 2) / np.sqrt(1 + (120.0 / np.maximum(f, 1.0)) ** 4), 0.18))
 write('buffet', loop_noise(5.0, lambda f: 1 / np.sqrt(1 + (22.0 / np.maximum(f, 1.0)) ** 6) / (1 + (f / 90.0) ** 3), 0.25))
 write('marker_outer', keyed(400.0, [(k * 0.5, 0.375) for k in range(4)]))            # dashes, 2 a second
 write('marker_middle', keyed(1300.0, [(k * 2 / 3 + d, l) for k in range(3) for d, l in ((0.0, 0.1), (0.2, 0.37))]))    # dot-dash
 write('marker_inner', keyed(3000.0, [(k / 6.0, 0.1) for k in range(12)]))              # dots, 6 a second
 write('vox_tone', keyed(1000.0, [(0.0, 0.15)], seconds=0.2))                       # VOX knob click: one beep
-# failures (failures_f22.py, 2026-11-09): fire and engine-out voices
-voice('voice_fire_left', 'Engine fire, left.')
-voice('voice_fire_right', 'Engine fire, right.')
-voice('voice_engine_left', 'Engine out, left.')
-voice('voice_engine_right', 'Engine out, right.')
 def rise(x, n=24):
     x[:n] *= np.linspace(0, 1, n)
     x[-400:] *= np.linspace(1, 0, 400)

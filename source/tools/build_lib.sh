@@ -82,9 +82,12 @@ donor_files() {    # DONOR_FILES: further donor files the configs read (e.g. dis
 }
 
 configs() {
+    # a failed generator stops here (2026-12-08: the '|| true' for the grep below also hid a crash of make_<name>.py,
+    # and the old configs were then copied into the game as if built)
     (cd "$A" && PYTHONPATH="$T" python3 make_$NAME.py "$DONOR" "$BD/parts.json" "$I/geometry.json" "$I/anim.json" \
         "$I/anim_pivots.json" "$BD" && PYTHONPATH="$T" python3 make_${NAME}_meta.py "$DONOR" "$I/geometry.json" \
-        "$BD/parts.json" "$BD" && python3 "$T/check_refs.py" "$BD/$NAME.tmd" | grep -E '^(Graphic|Sound|UNKNOWN|DYNAMICS READS|E-NOTATION|RENDERLIST)' || true)
+        "$BD/parts.json" "$BD") || { echo "configs NOT built (the generator failed) - nothing copied"; exit 1; }
+    python3 "$T/check_refs.py" "$BD/$NAME.tmd" | grep -E '^(Graphic|Sound|UNKNOWN|DYNAMICS READS|E-NOTATION|RENDERLIST|DUPLICATE NAME)' || true
 }
 
 # texture lookup folder: livery first, then the mod's base textures and cockpit textures (first name wins)

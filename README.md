@@ -5,44 +5,48 @@
 [![Licence: GPL-3](https://img.shields.io/badge/licence-GPL--3-blue)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-buy%20me%20a%20Monster-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/ukraf)
 
-![F-22A releasing an AIM-120 from its main bay](media/launch.jpg)
+![F-22A with the MAX load - four tanks and eight AIM-120C on the wing stations - over an Alpine valley](media/max.jpg)
 
-A free, open-source add-on aircraft for the desktop version of Aerofly FS 4 (Windows, macOS) - version 0.9.3.
+A free, open-source add-on aircraft for the desktop version of Aerofly FS 4 (Windows, macOS) - version 1.0.0.
 Not affiliated with or endorsed by IPACS, Lockheed Martin, Eagle Dynamics or Grinnelli Designs.
 
 **[Download the latest release](https://github.com/k1lyas/aerofly-fs4-f22a/releases/latest)** - unzip, run the installer, fly. How to fly it:
 **GUIDE.md**. News, questions and bug reports: [the forum thread](https://www.aerofly.com/community/forum/index.php?thread/30495-f-22a-raptor-for-aerofly-fs4-work-in-progress-videos-updates-feedback-welcome/).
 
-> **Public beta.** Developed and flown on macOS; players fly it on Windows 11 too. If something does not work, please
-> tell us in the forum thread - with `f22_install.log` from your Aerofly user folder if the installer failed.
+> **Version 1.0 is the final version**: from here on, fixes only. Developed and flown on macOS; players fly it on
+> Windows 11 too. If something does not work, please tell us in the forum thread - with `f22_install.log` from your
+> Aerofly user folder if the installer failed.
 
-![The cockpit in flight: SMS, map and engine pages](media/cockpit.jpg)
+![The cockpit in flight: HUD, the SMS page with the stores seen from the front, map, engine and flight control pages](media/cockpit.jpg)
 
 | | |
 |---|---|
-| ![Ferry tanks on the wing pylons](media/tanks.jpg) | ![Afterburner at dusk](media/afterburner.jpg) |
+| ![On the ramp after a cold start: R-11 refueller, ladder, chocks, intake plugs, ground power and munitions trailers](media/ramp.jpg) | ![Afterburner at dusk](media/afterburner.jpg) |
 
 ## What you get
 
 - **Exterior and cockpit** of the F-22A (model of the Grinnelli Designs DCS World mod, GPL-3) - every switch, knob,
-  key, thumbwheel and rocker moves and clicks
+  key, thumbwheel and rocker moves and clicks; lettering lit white by day and NVIS green at night
 - **Displays**: HUD, moving map / HSI, engine (round N2 gauges), fuel, FPAS, flight control, systems, status,
-  approach and weapon bay pages (the aircraft from above with its doors, missiles and tanks); live checklists; UFDs
-  with ICAWS warnings, a standby attitude indicator, timer and NAV pages; ICP with radio, navigation, autopilot,
-  autothrottle and load pages, HDG / CRS thumbwheels; screen modes OFF / NIGHT / DAY
-- **Systems**: cold start with APU, engine start from the throttles, electrical and hydraulic systems
-- **Flight**: thrust vectoring nozzles driven by the flight control laws, autothrottle, Auto-GCAS
-- **Fuel and lights**: fuel burn with tank sequencing, afterburner flame and a flickering glow inside the nozzles,
-  night lighting, formation lights
-- **Stores**: weapon bays with AIM-120C / AIM-9X that can be released for the pictures from the SMS page (each one
-  ejected or rail-launched, flying on its own glowing motor; no targets), 600 gal ferry tanks that can be jettisoned,
-  also from a key; the load (clean, combat, ferry or both) picked in the cockpit, in the air too
+  approach and stores pages; live checklists; screens that follow the phase of the flight (AUTO); UFDs with ICAWS
+  warnings, a standby attitude indicator, timer and NAV pages; ICP with radio, navigation, autopilot, autothrottle,
+  load and refuelling pages, HDG / CRS thumbwheels; screen modes OFF / NIGHT / DAY
+- **Systems**: cold start with APU, engine start from the throttles, electrical and hydraulic systems, fuel burn with
+  tank sequencing and cross-feed, a real calibrated airspeed up to M 2.25
+- **Flight**: thrust vectoring nozzles driven by the flight control laws, autothrottle, Auto-GCAS; buffet you feel
+  and hear, breathing in the mask and the anti-g suit under g
+- **Stores**: three weapon bays and four wing stations - 600 gal tanks, AIM-120C and AIM-9X, up to 4 tanks and 16
+  missiles. Missiles can be released for the pictures (each ejected or rail-launched, flying on its own glowing motor;
+  no targets); tanks and pylons jettisoned as on the F-16 and F/A-18 (guarded EMER JETT, selective jettison on the
+  SMS page, also from a key). The load is picked in the cockpit: presets anywhere, station by station on the ground
 - **On the ramp**: after a cold start the ladder, chocks, intake and exhaust plugs, control locks, REMOVE BEFORE
-  FLIGHT streamers, a ground power cart (real ground power) and a munitions trailer - taken away as you prepare the
-  aircraft
-- **Failures and damage**: engine, electrical, hydraulic and gear failures by hand, at random or caused by how you
-  fly; wings and fins that can be torn off, burst tyres, collapsing gear
+  FLIGHT streamers, a ground power cart (real ground power), an R-11 refueller, a lift truck and munitions trailers -
+  taken away as you prepare the aircraft. **Ground refuelling** anywhere on the ground, hot or cold: an R-11 comes up
+  with its hose
+- **Failures and damage**: engine, electrical, hydraulic, fuel, stores and gear failures by hand, at random in quiet
+  flight or caused by how you fly; wings and fins that can be torn off, burst tyres, collapsing gear
 - **Voice warnings**: PULL UP, ALTITUDE, BINGO, OVER G, ENGINE / FIRE
+- **Your own liveries**: six community liveries included, and a kit to paint and build your own (LIVERIES.md)
 
 ## What you need
 
@@ -139,7 +143,7 @@ To undo it, put the original `.tme` back.
 - *Aerofly FS 4 was not found*: use `--game` as shown above (Steam: right click the game > Manage > Browse local files).
 - *The configuration generator failed*: your F/A-18 files differ from the tested ones in a way the generator cannot
   handle. Please post the file `f22_install.log` from your Aerofly user folder in the forum thread, with your game
-  version.
+  version. The log shows your folders, which may contain your user name - replace it if you like.
 - The aircraft loads but behaves oddly after a game update: look for a newer release; report it in the thread.
 
 Tested with: Aerofly FS 4 Steam build 26705403, macOS. Reports from other systems and game versions are welcome.
@@ -148,21 +152,25 @@ Tested with: Aerofly FS 4 Steam build 26705403, macOS. Reports from other system
 
 - Engine sound is the stock F-15E's (F100 engines, not the F-22's F119).
 - The SA page shows no other aircraft; missiles fly for the pictures only (no targets, no guidance) and vanish after
-  about 10 s; air refuelling
-  is visual only.
-- Aerofly does not change the aircraft mass with internal fuel burn; radio and IFF settings change almost nothing in the game.
+  about 10 s; air refuelling is visual only.
+- Aerofly does not change the aircraft mass with internal fuel burn, nor with fuel taken on from the R-11; radio and
+  IFF settings change almost nothing in the game.
+- The refuelling truck stands on the plane the wheels stand on and does not see buildings or grass beside the
+  aircraft.
 - Items marked *(untested)* in GUIDE.md follow the F/A-18's logic and were not checked in the F-22 yet.
 
-## Planned
+## After 1.0
 
-- HOTAS buttons in the cockpit; smoke and fire after damage
+This is the last planned version: bugs get fixed, no new features are planned. The add-on is open for
+others to take further - see **CONTRIBUTING.md**.
 
 ## Want to help?
 
 Many cockpit controls already move and click but have no function yet (ECS, oxygen, AUX COMM, the ICP's
-STPT and DVR keys, four UFD keys and more). **COCKPIT_CONTROLS.md** lists each of them with the name of its state: a function can be added in
-the Python scripts of the folder `generator/` alone - no 3D work and no IPACS converter; run the installer again
-to rebuild the aircraft with your change. Ideas and patches: https://www.aerofly.com/community/forum/index.php?thread/30495-f-22a-raptor-for-aerofly-fs4-work-in-progress-videos-updates-feedback-welcome/ or https://github.com/k1lyas/aerofly-fs4-f22a.
+STPT and DVR keys, four UFD keys and more). **COCKPIT_CONTROLS.md** lists each of them with the name of its state: a
+function can be added in the Python scripts of the folder `generator/` alone - no 3D work and no IPACS converter;
+run the installer again to rebuild the aircraft with your change. How to work on it and send it in:
+**CONTRIBUTING.md**. Liveries: **LIVERIES.md**. Ideas and patches: https://www.aerofly.com/community/forum/index.php?thread/30495-f-22a-raptor-for-aerofly-fs4-work-in-progress-videos-updates-feedback-welcome/ or https://github.com/k1lyas/aerofly-fs4-f22a.
 
 The add-on is free and stays free. If you enjoy it and want to say thanks, you can buy me a Monster on Ko-fi:
 https://ko-fi.com/ukraf.

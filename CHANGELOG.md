@@ -1,5 +1,77 @@
 # Changelog
 
+## v1.0.0 — final version
+
+The last planned version: from here on, fixes only.
+
+Stores
+- Four wing stations, LO LI RI RO, each clean or with a 600 gal tank, a missile pylon with two AIM-120C, or a tank
+  with two AIM-120C on its pylon's sides. New preset MAX: the bays full and four tanks with eight AIM-120C. FERRY and
+  FULL hang their tanks on the inner stations
+- The SMS page rebuilt: the aircraft seen from the front with every station, pylon, tank, missile and bay door; modes
+  STRS / JETT / LOAD; on the LOAD page each station is set on the ground (SYM sets its mirror too); a two-line note
+  says what is wrong and what to do
+- The wing AIM-120C fire first, forward off their LAU-128 rails; those beside a hanging tank wait until it is gone
+- New store models: AIM-120C, AIM-9X, 600 gal tank, LAU-128, tank and missile pylons with their sway braces; the
+  stencils read right on both sides
+- Every store has its mass and its own drag; open bay doors now have drag
+- Jettison as on the F-16 and F/A-18: EMER JETT is guarded - the first press lifts the cap, held it drops every tank
+  at 2 s and every pylon at 5 s; the Hook key is the same button. Selective jettison on the SMS JETT page: mark TANK /
+  PYL / BAYS, MASTER ARM to ARM, REL. The S-J key is gone
+
+On the ground
+- Ground refuelling from an R-11 truck: ICP OTHR → REFUEL → 25 / 50 / 75 / 100 % of the full capacity, anywhere on
+  the ground with the parking brake set, engines running or not (the F-22's hot pit). The truck with its hose to the
+  right main gear well, a fire extinguisher, a tool cart, chocks and a ground wire come along; about 25 kg/s into the
+  internal and hanging tanks, past the menu's fuel up to full. Throttle above idle or MASTER ARM pauses it, releasing
+  the brake ends it; REFUEL on ICAWS and a status line on the FUEL page
+- On the ramp after a cold start: an R-11 refueller, an MJ-1C lift truck, a second munitions trailer and two missile
+  stands - with the bays empty they hold a full internal load waiting to be loaded
+- Plugs and chocks are laid beside the tool cart (nothing left round the aircraft or in the jet blast); the AIM-9X
+  seeker caps come off at the APU start; all ground equipment is gone once you are airborne
+
+Displays and controls
+- AUTO on the left, right and lower MFD, each its own key: the screens open the page for each phase of the flight
+  (table in GUIDE.md). Off after a cold start, on for a start with the engines running or in the air
+- Checklists in two columns (item, setting), > at the next line to do, a count of lines done
+- FPAS: time and range to empty beside those to BINGO
+- FCS shows the state only; SYS holds every mode beside its key (DIR, VEC, GCS, ALT GR, A/T)
+- ENG fire keys as a ladder: FIRE cuts the fuel, DSCH appears below, FIRE again undoes it; a line under the table says
+  the next step. The N2 figure stays centred at 100 % and above
+- FAIL is always in the MFD menu; the ICP codes 9900 / 9999 are gone. SA is reached from the HSI page
+
+Failures
+- RAND picks a window, OFF / 3 / 5 / 10 / 15 / 30 min, counted in quiet flight only (airborne, gear up for a minute):
+  no failures on take-off or landing, and only one that can show with the load carried
+- TOP / MID keys jump the cursor over each column
+- New: EXT FUEL (the wing tanks stop feeding), BIRD (a bird in an engine), HUNG (a store stays on at jettison), BAY
+  DOOR (a bay stays open); L MFD and PMFD became one MFD failure (a screen at random); OBOGS removed. ICAWS L / R VIB,
+  EXT FUEL, HUNG
+
+Flight
+- A real calibrated airspeed for the HUD, OVERSPD, the flutter limit and the autothrottle - the game's read high
+  supersonic, which broke the aircraft up at M 2.25 and 30 000-35 000 ft
+- Top speed refitted: about 800 kt calibrated low down, M 2.25 at 35 000 ft
+- Stabilator travel 24° up / 10.5° down (in DIR it swung far past it at low speed)
+- Fuel: what one side lacks is taken from the other; both engines run while either feed tank has fuel and stop
+  together (the right one used to stop first)
+
+Cockpit
+- The DAY / NIGHT toggle lights the lettering white by day, NVIS green at night; the HUD no longer dims at NIGHT
+- The keys round the MFDs, their knobs' rings and the console knobs' pointers are lit
+- The gear handle's wheel: red plastic lit from inside
+- The ACES II seat as sharp as the rest of the cockpit; the HUD frame no longer shows slits from outside
+
+Sound and feel
+- Buffet: from about 18° angle of attack the airframe shakes and the cockpit rattles, the pilot's view with it
+- G sounds from real recordings (CC0, authors in CREDITS.md): breathing in the mask from 2.5 g, quicker from 5 g; the
+  anti-g suit filling on a pull and venting as you unload
+
+Liveries
+- A kit to make your own: a 4096 template with every area named, a script that builds the livery with the IPACS
+  Aircraft Converter (Windows) and puts it into the game; how to send one in: LIVERIES.md. The installer keeps your own
+  liveries on an update
+
 ## v0.9.3
 
 On the ramp
