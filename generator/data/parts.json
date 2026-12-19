@@ -146,18 +146,6 @@
     27
    ]
   },
-  "Pilot": {
-   "nodes": "79",
-   "args": [
-    39
-   ],
-   "parent_nodes": [
-    81,
-    80,
-    79,
-    78
-   ]
-  },
   "A_6__LTaxi": {
    "nodes": "6",
    "args": [
@@ -5680,21 +5668,7 @@
     -1
    ]
   },
-  "Ground_CoverL": {
-   "nodes": "",
-   "args": [],
-   "parent_nodes": [
-    -1
-   ]
-  },
   "Ground_CoverKL": {
-   "nodes": "",
-   "args": [],
-   "parent_nodes": [
-    -1
-   ]
-  },
-  "Ground_CoverR": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
@@ -5729,21 +5703,7 @@
     -1
    ]
   },
-  "Ground_ExhaustL": {
-   "nodes": "",
-   "args": [],
-   "parent_nodes": [
-    -1
-   ]
-  },
   "Ground_ExhaustKL": {
-   "nodes": "",
-   "args": [],
-   "parent_nodes": [
-    -1
-   ]
-  },
-  "Ground_ExhaustR": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
@@ -5806,84 +5766,77 @@
     -1
    ]
   },
-  "Ground_Props": {
+  "Ground_Ext": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Ground_R11Stow": {
+  "Ground_Tools": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Ground_RfTruck": {
+  "Ground_Mj1": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Ground_RfStow": {
+  "Ground_R11C": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Ground_RfExt": {
+  "Ground_R11CStow": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Ground_RfTools": {
+  "Ground_RfHoseC": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Ground_RfChockN": {
+  "Ground_RfWireC": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Ground_RfChockL": {
+  "Ground_R11H": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Ground_RfChockR": {
+  "Ground_R11HStow": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Ground_RfHose": {
+  "Ground_RfHoseH": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
     -1
    ]
   },
-  "Ground_RfWire": {
-   "nodes": "",
-   "args": [],
-   "parent_nodes": [
-    -1
-   ]
-  },
-  "Ground_HoseCoil": {
+  "Ground_RfWireH": {
    "nodes": "",
    "args": [],
    "parent_nodes": [
@@ -6212,6 +6165,752 @@
    "parent_nodes": [
     -1
    ]
+  },
+  "GShell01": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell02": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell03": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell04": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell05": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell06": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell07": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell08": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell09": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell10": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell11": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell12": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell13": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell14": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell15": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell16": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell17": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell18": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell19": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell20": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell21": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell22": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell23": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell24": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell25": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell26": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell27": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell28": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell29": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell30": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell31": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell32": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell33": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell34": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell35": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell36": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell37": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell38": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell39": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell40": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell41": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell42": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell43": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell44": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell45": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell46": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell47": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell48": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell49": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell50": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell51": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell52": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell53": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell54": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell55": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GShell56": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep32": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep33": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep34": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep35": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep36": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep37": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep38": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep39": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep40": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep41": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep42": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep43": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep44": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep45": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep46": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep47": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep48": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep49": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep50": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep51": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep52": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep53": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep54": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep55": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GDeep56": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GFine1": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GFine2": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GFine3": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GFine4": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GFine5": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GFine6": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "GFine7": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    -1
+   ]
+  },
+  "M_ApuInlet": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    0
+   ],
+   "hinge": {
+    "pivot": [
+     1.15428,
+     1.50339,
+     0.62654
+    ],
+    "axis": [
+     0.027115,
+     -0.960682,
+     0.276325
+    ],
+    "angle": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.1,
+      0.06109
+     ],
+     [
+      0.2,
+      0.12217
+     ],
+     [
+      0.3,
+      0.18326
+     ],
+     [
+      0.4,
+      0.24435
+     ],
+     [
+      0.5,
+      0.30543
+     ],
+     [
+      0.6,
+      0.36652
+     ],
+     [
+      0.7,
+      0.42761
+     ],
+     [
+      0.8,
+      0.48869
+     ],
+     [
+      0.9,
+      0.54978
+     ],
+     [
+      1.0,
+      0.61087
+     ]
+    ]
+   }
+  },
+  "M_ApuVent": {
+   "nodes": "",
+   "args": [],
+   "parent_nodes": [
+    0
+   ],
+   "hinge": {
+    "pivot": [
+     0.51157,
+     1.6414,
+     0.51516
+    ],
+    "axis": [
+     -0.999889,
+     -0.013201,
+     -0.006876
+    ],
+    "angle": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.1,
+      0.15359
+     ],
+     [
+      0.2,
+      0.30718
+     ],
+     [
+      0.3,
+      0.46077
+     ],
+     [
+      0.4,
+      0.61436
+     ],
+     [
+      0.5,
+      0.76794
+     ],
+     [
+      0.6,
+      0.92153
+     ],
+     [
+      0.7,
+      1.07512
+     ],
+     [
+      0.8,
+      1.22871
+     ],
+     [
+      0.9,
+      1.3823
+     ],
+     [
+      1.0,
+      1.53589
+     ]
+    ]
+   }
   },
   "D_WingLeftStub": {
    "nodes": "",
@@ -8667,9 +9366,9 @@
    2
   ],
   "Fuselage": [
-   44,
-   757316,
-   353059
+   46,
+   760847,
+   354355
   ],
   "Fuselage__BLeftVerticalStabilizer": [
    2,
@@ -8711,6 +9410,446 @@
    7320,
    1976
   ],
+  "GDeep32": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep33": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep34": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep35": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep36": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep37": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep38": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep39": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep40": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep41": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep42": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep43": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep44": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep45": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep46": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep47": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep48": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep49": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep50": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep51": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep52": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep53": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep54": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep55": [
+   1,
+   2880,
+   960
+  ],
+  "GDeep56": [
+   1,
+   2880,
+   960
+  ],
+  "GFine1": [
+   1,
+   2878,
+   960
+  ],
+  "GFine2": [
+   1,
+   2878,
+   960
+  ],
+  "GFine3": [
+   1,
+   2878,
+   960
+  ],
+  "GFine4": [
+   1,
+   2878,
+   960
+  ],
+  "GFine5": [
+   1,
+   2878,
+   960
+  ],
+  "GFine6": [
+   1,
+   2878,
+   960
+  ],
+  "GFine7": [
+   1,
+   2878,
+   960
+  ],
+  "GShell01": [
+   1,
+   2878,
+   960
+  ],
+  "GShell02": [
+   1,
+   2878,
+   960
+  ],
+  "GShell03": [
+   1,
+   2878,
+   960
+  ],
+  "GShell04": [
+   1,
+   2878,
+   960
+  ],
+  "GShell05": [
+   1,
+   2878,
+   960
+  ],
+  "GShell06": [
+   1,
+   2878,
+   960
+  ],
+  "GShell07": [
+   1,
+   2878,
+   960
+  ],
+  "GShell08": [
+   1,
+   2878,
+   960
+  ],
+  "GShell09": [
+   1,
+   2878,
+   960
+  ],
+  "GShell10": [
+   1,
+   2878,
+   960
+  ],
+  "GShell11": [
+   1,
+   2878,
+   960
+  ],
+  "GShell12": [
+   1,
+   2878,
+   960
+  ],
+  "GShell13": [
+   1,
+   2878,
+   960
+  ],
+  "GShell14": [
+   1,
+   2878,
+   960
+  ],
+  "GShell15": [
+   1,
+   2878,
+   960
+  ],
+  "GShell16": [
+   1,
+   2878,
+   960
+  ],
+  "GShell17": [
+   1,
+   2878,
+   960
+  ],
+  "GShell18": [
+   1,
+   2878,
+   960
+  ],
+  "GShell19": [
+   1,
+   2878,
+   960
+  ],
+  "GShell20": [
+   1,
+   2878,
+   960
+  ],
+  "GShell21": [
+   1,
+   2878,
+   960
+  ],
+  "GShell22": [
+   1,
+   2878,
+   960
+  ],
+  "GShell23": [
+   1,
+   2878,
+   960
+  ],
+  "GShell24": [
+   1,
+   2878,
+   960
+  ],
+  "GShell25": [
+   1,
+   2878,
+   960
+  ],
+  "GShell26": [
+   1,
+   2878,
+   960
+  ],
+  "GShell27": [
+   1,
+   2878,
+   960
+  ],
+  "GShell28": [
+   1,
+   2878,
+   960
+  ],
+  "GShell29": [
+   1,
+   2878,
+   960
+  ],
+  "GShell30": [
+   1,
+   2878,
+   960
+  ],
+  "GShell31": [
+   1,
+   2878,
+   960
+  ],
+  "GShell32": [
+   1,
+   2878,
+   960
+  ],
+  "GShell33": [
+   1,
+   2878,
+   960
+  ],
+  "GShell34": [
+   1,
+   2878,
+   960
+  ],
+  "GShell35": [
+   1,
+   2878,
+   960
+  ],
+  "GShell36": [
+   1,
+   2878,
+   960
+  ],
+  "GShell37": [
+   1,
+   2878,
+   960
+  ],
+  "GShell38": [
+   1,
+   2878,
+   960
+  ],
+  "GShell39": [
+   1,
+   2878,
+   960
+  ],
+  "GShell40": [
+   1,
+   2878,
+   960
+  ],
+  "GShell41": [
+   1,
+   2878,
+   960
+  ],
+  "GShell42": [
+   1,
+   2878,
+   960
+  ],
+  "GShell43": [
+   1,
+   2878,
+   960
+  ],
+  "GShell44": [
+   1,
+   2878,
+   960
+  ],
+  "GShell45": [
+   1,
+   2878,
+   960
+  ],
+  "GShell46": [
+   1,
+   2878,
+   960
+  ],
+  "GShell47": [
+   1,
+   2878,
+   960
+  ],
+  "GShell48": [
+   1,
+   2878,
+   960
+  ],
+  "GShell49": [
+   1,
+   2878,
+   960
+  ],
+  "GShell50": [
+   1,
+   2878,
+   960
+  ],
+  "GShell51": [
+   1,
+   2878,
+   960
+  ],
+  "GShell52": [
+   1,
+   2878,
+   960
+  ],
+  "GShell53": [
+   1,
+   2878,
+   960
+  ],
+  "GShell54": [
+   1,
+   2878,
+   960
+  ],
+  "GShell55": [
+   1,
+   2878,
+   960
+  ],
+  "GShell56": [
+   1,
+   2878,
+   960
+  ],
   "Ground_Aim9CapL": [
    3,
    108,
@@ -8723,27 +9862,27 @@
   ],
   "Ground_Cart": [
    5,
-   46206,
-   49461
+   46203,
+   49464
   ],
   "Ground_CartHose": [
    2,
-   1284,
-   1104
+   1027,
+   912
   ],
   "Ground_ChockL": [
    2,
-   517,
+   496,
    316
   ],
   "Ground_ChockN": [
    2,
-   466,
+   478,
    316
   ],
   "Ground_ChockR": [
    2,
-   517,
+   496,
    316
   ],
   "Ground_CoverKL": [
@@ -8752,16 +9891,6 @@
    246
   ],
   "Ground_CoverKR": [
-   3,
-   510,
-   246
-  ],
-  "Ground_CoverL": [
-   3,
-   510,
-   246
-  ],
-  "Ground_CoverR": [
    3,
    510,
    246
@@ -8776,34 +9905,39 @@
    448,
    270
   ],
-  "Ground_ExhaustL": [
-   4,
-   448,
-   270
-  ],
-  "Ground_ExhaustR": [
-   4,
-   448,
-   270
-  ],
-  "Ground_HoseCoil": [
-   1,
-   624,
-   576
+  "Ground_Ext": [
+   9,
+   3757,
+   3104
   ],
   "Ground_Ladder": [
    5,
    828,
    488
   ],
-  "Ground_Props": [
-   26,
-   72328,
-   50490
+  "Ground_Mj1": [
+   14,
+   22521,
+   13968
   ],
-  "Ground_R11Stow": [
+  "Ground_R11C": [
+   21,
+   43483,
+   32226
+  ],
+  "Ground_R11CStow": [
    2,
-   151,
+   134,
+   116
+  ],
+  "Ground_R11H": [
+   21,
+   42754,
+   32226
+  ],
+  "Ground_R11HStow": [
+   2,
+   148,
    116
   ],
   "Ground_RbfGear": [
@@ -8816,59 +9950,39 @@
    1716,
    1028
   ],
-  "Ground_RfChockL": [
-   2,
-   517,
-   316
-  ],
-  "Ground_RfChockN": [
-   2,
-   466,
-   316
-  ],
-  "Ground_RfChockR": [
-   2,
-   517,
-   316
-  ],
-  "Ground_RfExt": [
-   9,
-   3965,
-   3104
-  ],
-  "Ground_RfHose": [
+  "Ground_RfHoseC": [
    3,
-   1565,
+   1583,
    1348
   ],
-  "Ground_RfStow": [
-   2,
-   151,
-   116
+  "Ground_RfHoseH": [
+   3,
+   1574,
+   1348
   ],
-  "Ground_RfTools": [
+  "Ground_RfWireC": [
+   2,
+   792,
+   542
+  ],
+  "Ground_RfWireH": [
+   2,
+   951,
+   662
+  ],
+  "Ground_Tools": [
    6,
    2022,
    1192
   ],
-  "Ground_RfTruck": [
-   21,
-   43006,
-   32226
-  ],
-  "Ground_RfWire": [
-   2,
-   938,
-   662
-  ],
   "Ground_Trailer": [
    9,
-   18029,
+   18718,
    13092
   ],
   "Ground_TrailerLoad": [
    7,
-   5084,
+   5368,
    3048
   ],
   "Ground_TrailerMsl": [
@@ -9265,6 +10379,16 @@
    1,
    616,
    168
+  ],
+  "M_ApuInlet": [
+   3,
+   2063,
+   948
+  ],
+  "M_ApuVent": [
+   3,
+   842,
+   360
   ],
   "P_B_MFD_1": [
    1,
@@ -9861,11 +10985,6 @@
    66,
    46
   ],
-  "Pilot": [
-   5,
-   12710,
-   17799
-  ],
   "Stores_AIM120F_Pylon3": [
    1,
    5858,
@@ -10390,14 +11509,11 @@
  "materials": {
   "f_22a_default": "standard exterior",
   "lamp_navred": "standard exterior",
-  "helmet_glass_mirror": "standard exterior",
   "lamp_taxi": "standard exterior",
   "glass_outside": "glass exterior",
   "glass_inside": "glass interior",
-  "hgu_55p": "standard interior",
   "lamp_navgreen": "standard exterior",
   "lamp_landing": "standard exterior",
-  "f22a_pilot": "standard interior",
   "f22_side": "standard interior",
   "f22_extra": "standard interior",
   "f22_stick": "standard interior",
@@ -10445,22 +11561,22 @@
   "gnd_tread": "standard exterior",
   "gnd_tread_tyre": "standard exterior",
   "gnd_webbing": "standard exterior",
-  "gnd_amber": "standard exterior",
-  "gnd_blacktext": "standard exterior",
-  "gnd_glass": "standard exterior",
   "gnd_green": "standard exterior",
   "gnd_label": "standard exterior",
+  "gnd_tool": "standard exterior",
+  "gnd_amber": "standard exterior",
   "gnd_lamp": "standard exterior",
   "gnd_mjgrey": "standard exterior",
   "gnd_mjtext": "standard exterior",
+  "gnd_redlens": "standard exterior",
+  "gnd_tankblack": "standard exterior",
+  "gnd_blacktext": "standard exterior",
+  "gnd_glass": "standard exterior",
   "gnd_odtruck": "standard exterior",
   "gnd_placard": "standard exterior",
   "gnd_r11rear": "standard exterior",
   "gnd_r11tank": "standard exterior",
-  "gnd_redlens": "standard exterior",
-  "gnd_tankblack": "standard exterior",
   "gnd_tankod": "standard exterior",
-  "gnd_tool": "standard exterior",
   "gnd_redrubber": "standard exterior",
   "f22_fire_turbine": "standard exterior",
   "f22_fire_flap": "standard exterior",
@@ -10474,6 +11590,94 @@
   "gpu_cart_tires": "standard exterior",
   "gpu_cart_cart": "standard exterior",
   "gpu_cart_accessories": "standard exterior",
+  "gshell01": "glass interior",
+  "gshell02": "glass interior",
+  "gshell03": "glass interior",
+  "gshell04": "glass interior",
+  "gshell05": "glass interior",
+  "gshell06": "glass interior",
+  "gshell07": "glass interior",
+  "gshell08": "glass interior",
+  "gshell09": "glass interior",
+  "gshell10": "glass interior",
+  "gshell11": "glass interior",
+  "gshell12": "glass interior",
+  "gshell13": "glass interior",
+  "gshell14": "glass interior",
+  "gshell15": "glass interior",
+  "gshell16": "glass interior",
+  "gshell17": "glass interior",
+  "gshell18": "glass interior",
+  "gshell19": "glass interior",
+  "gshell20": "glass interior",
+  "gshell21": "glass interior",
+  "gshell22": "glass interior",
+  "gshell23": "glass interior",
+  "gshell24": "glass interior",
+  "gshell25": "glass interior",
+  "gshell26": "glass interior",
+  "gshell27": "glass interior",
+  "gshell28": "glass interior",
+  "gshell29": "glass interior",
+  "gshell30": "glass interior",
+  "gshell31": "glass interior",
+  "gshell32": "glass interior",
+  "gshell33": "glass interior",
+  "gshell34": "glass interior",
+  "gshell35": "glass interior",
+  "gshell36": "glass interior",
+  "gshell37": "glass interior",
+  "gshell38": "glass interior",
+  "gshell39": "glass interior",
+  "gshell40": "glass interior",
+  "gshell41": "glass interior",
+  "gshell42": "glass interior",
+  "gshell43": "glass interior",
+  "gshell44": "glass interior",
+  "gshell45": "glass interior",
+  "gshell46": "glass interior",
+  "gshell47": "glass interior",
+  "gshell48": "glass interior",
+  "gshell49": "glass interior",
+  "gshell50": "glass interior",
+  "gshell51": "glass interior",
+  "gshell52": "glass interior",
+  "gshell53": "glass interior",
+  "gshell54": "glass interior",
+  "gshell55": "glass interior",
+  "gshell56": "glass interior",
+  "gdeep32": "glass interior",
+  "gdeep33": "glass interior",
+  "gdeep34": "glass interior",
+  "gdeep35": "glass interior",
+  "gdeep36": "glass interior",
+  "gdeep37": "glass interior",
+  "gdeep38": "glass interior",
+  "gdeep39": "glass interior",
+  "gdeep40": "glass interior",
+  "gdeep41": "glass interior",
+  "gdeep42": "glass interior",
+  "gdeep43": "glass interior",
+  "gdeep44": "glass interior",
+  "gdeep45": "glass interior",
+  "gdeep46": "glass interior",
+  "gdeep47": "glass interior",
+  "gdeep48": "glass interior",
+  "gdeep49": "glass interior",
+  "gdeep50": "glass interior",
+  "gdeep51": "glass interior",
+  "gdeep52": "glass interior",
+  "gdeep53": "glass interior",
+  "gdeep54": "glass interior",
+  "gdeep55": "glass interior",
+  "gdeep56": "glass interior",
+  "gfine1": "darken",
+  "gfine2": "darken",
+  "gfine3": "darken",
+  "gfine4": "darken",
+  "gfine5": "darken",
+  "gfine6": "darken",
+  "gfine7": "darken",
   "display": "standard interior",
   "cap_eng": "standard interior",
   "cap_fuel": "standard interior",

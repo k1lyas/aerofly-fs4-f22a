@@ -16,7 +16,8 @@ POSE = {0: 1.0, 3: 1.0, 5: 1.0}
 # DCS-only content: sunglasses, ground power cart, weapon pylons, lights and flames (the pilot figure is kept: part
 # 'Pilot', seen from outside only - PILOT_MATERIAL)
 EXCLUDE_MATERIAL = re.compile(r'Sunglasses|GPU_|CartLight|F22A_LIGHT|BANO|TACI_LAND_ON|^0\d - Default$|'
-                              r'^F22_CANOPY_GLASS$|^F22_Clipboard$|^PHOTO$|^TAPE$|Garfield', re.I)
+                              r'^F22_CANOPY_GLASS$|^F22_Clipboard$|^PHOTO$|^TAPE$|Garfield|'
+                              r'^F22A_(PILOT|HELMET|VISOR_MIRROR)$', re.I)   # (the pilot: the game's own since 1.0.1)
 EXCLUDE_KIND = re.compile(r'transparent_self_illum|bano', re.I)
 # exterior-model cockpit pieces replaced by the cockpit model (Cockpit_F-22A.EDM, merged by tools/merge_cockpit.py:
 # DCS shows one of the two, Aerofly draws both): seat, HUD glass and frame; the cockpit model's own canopy glass
@@ -60,6 +61,11 @@ GLASS_KIND = re.compile(r'glass', re.I)
 # from the airframe. The exterior glass shader's use of the colour is not known (absorption? the denser layer only
 # showed more sky) - back to the stock grey until a stock tinted canopy shows how it is set
 GLASS_PLAIN = re.compile(r'^F22A_VISOR|^\d+ - Default$|^F22_HUD_GLASS$')   # visor, small lenses: no gold
+# (1.0.1, 2026-12-17, the user's: the canopy read milky and smoky beside the stock F/A-18, F-15E and MB-339. Ours was
+# the SDK's DR400 glass - alpha 0.07, outer reflection 0.32 / 0.43 there - on both faces of the one canopy shell: half
+# the haze on each, the sample's neutral grey, its outer reflection)
+GLASS_OUTSIDE = dict(tint=(0.39, 0.38, 0.37), opacity=0.035, reflection=0.43)
+GLASS_INSIDE = dict(tint=(0.39, 0.38, 0.37), opacity=0.03)
 BURNER = None
 # afterburner (tests 11-13, 2026-10-20): a translucent plume outside the nozzles could not be drawn with the standard or the
 # exterior glass shader, flame rollers inside the 2D nozzles read as a spinning lava cylinder. Now (2026-10-30, _burner_objects):
@@ -220,7 +226,7 @@ COCKPIT_DRIVERS = {
     # LDG / OFF / TAXI (make_f22.py): switch 0 TAXI (aft, -1), 1 OFF (0), 2 LDG (forward, +1)
     709: dict(kind='table', source='LandingLightSwitch', range=(-1.0, 1.0), map=[(0.0, 0.0), (1.0, 0.5), (2.0, 1.0)]),
     710: dict(kind='table', source='ParkingBrake', range=(0.0, 1.0)),
-    711: dict(kind='table', source='F22EmerCapPos', range=(0.0, 1.0)),          # EMER JETT cap (stations_f22)
+    711: dict(kind='table', source='F22EmerCapPos', range=(0.0, 1.0)),          # EMER JETT round button, in (stations_f22)
     714: dict(kind='table', source='FormationLightBrightnessKnob', range=(0.0, 1.0)),
     # NAV knob: 5 detents OFF / DIM / MED / BRT / FLASH (make_f22.py NAV_STEPS) from the F/A-18 knob's 0..1
     715: dict(kind='table', source='PositionLightBrightnessKnob', range=(0.0, 0.4),
@@ -1029,7 +1035,24 @@ def EXTRA_OBJECTS(objs, mesh_object, X, tex_dir):
             o['aerofly_part'] = 'Pilot'
     return (_formation_panels(objs, mesh_object, X, tex_dir) + _store_objects(X, tex_dir) + _nozzle_fire(objs, mesh_object) +
             _icp_patch(objs, mesh_object) + _flcs_bushing(objs, mesh_object) + _gear_amber_plates(objs) + _gear_handle_light(objs) +
-            _gear_debris(objs, _burst_tyres(objs)) + _ground_cart())
+            _gear_debris(objs, _burst_tyres(objs)) + _ground_cart() + _gload_shells(mesh_object) + _apu_doors(objs))
+
+
+def _apu_doors(objs):
+    """The APU doors cut out of the skin, their cavities and actuators (apu_doors_f22.py, 2026-12-18)."""
+    import apu_doors_f22
+    return apu_doors_f22.build(objs)
+
+
+
+# vision under g (gload_f22.py, 2026-12-17): darkening shells of dark glass round the eye
+import gload_f22 as _GL
+EXTRA_GLASS = _GL.glass()
+EXTRA_DARKEN = _GL.darken()
+
+
+def _gload_shells(mesh_object):
+    return _GL.shells(mesh_object, MEASURE['eye'])
 
 
 # the DCS model's ground power cart (Grinnelli, GPL-3; hidden in DCS until ground power is asked for): drawn on the ramp
@@ -2033,7 +2056,7 @@ CLICK_PARTS = [
 # push buttons without an animated part: (name, F/A-18 button template, connector, offset, push direction, box size
 # along the push / lateral / fore-aft, message, value). (The engine crank buttons on the throttle grips are gone: an
 # F-22 engine starts by itself when its throttle leaves cut-off with APU air - make_f22.py, as the DCS mod.)
-# EMER JETT (DCS JETT_PNT, its cap animated by 711): the F/A-18 left its own volume commented out (its tanks do not
+# EMER JETT (DCS JETT_PNT: the round button left of the EMER JETT plate, pushed in by 711): the F/A-18 left its own volume commented out (its tanks do not
 # drop); the F-22's kicks the ferry tanks off (breakage_f22.tank_release). An F/A-18 panel button as the template,
 # with the donor's message and qualifier for this button; the cap faces aft, pushed forward. Optional 9th: qualifiers
 CLICK_BUTTONS = [

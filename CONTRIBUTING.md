@@ -1,7 +1,7 @@
 # Contributing to the F-22A add-on
 
-Version 1.0 is the last planned version of this add-on: from here on its author fixes bugs, and the rest is open to
-anyone who wants to take it further. This file says how the package is put together, what you can change without
+The add-on is developed further at its own pace (1.0.1 brought the ground crew, rearming and vision under g), and
+it is open to anyone who wants to take it further. This file says how the package is put together, what you can change without
 any 3D work, and how to send a change in.
 
 ## How the package works
@@ -23,12 +23,14 @@ Each module in `generator/` starts with a description of what it does and why it
 | Module | Covers |
 |---|---|
 | `make_f22.py` | the whole configuration: it reads the F/A-18's files and changes, adds and removes parts of them; ICAWS, ICP pages, checklists, the SMS page |
-| `mfd_f22.py`, `mfd_symbols.py` | our MFD pages (ENG, FCS, SYS, FPAS, STAT, APPR...) and the picture symbols (N2 gauges, the SMS front view) |
+| `mfd_f22.py`, `mfd_symbols.py` | our MFD pages (ENG, FCS, SYS, FPAS, STAT, APPR, GROUND...) and the picture symbols (N2 gauges, the SMS front view) |
 | `failures_f22.py`, `breakage_f22.py` | the FAIL page, random and flown failures; structural breakage, flutter, gear damage |
 | `stations_f22.py`, `stores_f22.py`, `weapons_f22.py`, `loads_f22.py` | wing stations, store models' data, missile release, loads and jettison |
 | `tvc_f22.py`, `airdata_f22.py` | thrust vectoring on the F/A-18's laws; the calibrated airspeed |
-| `refuel_f22.py`, `ground_f22.py` | ground refuelling; the ground equipment on the ramp |
-| `shake_f22.py`, `gload_mix_f22.py`, `engine_sound_f22.py` | buffet shake, g-load sounds, engine sound |
+| `refuel_f22.py`, `ground_f22.py` | ground refuelling; the ground equipment and the ground crew |
+| `comm_f22.py` | the crew chief's and the pilot's voices: which event says what |
+| `shake_f22.py`, `gload_mix_f22.py`, `gload_f22.py`, `engine_sound_f22.py` | buffet shake, g-load sounds, vision under g and G-LOC, engine and APU sound |
+| `apu_doors_f22.py`, `donor_pin_f22.py` | the APU doors; the F/A-18 gear values kept as tested across game updates |
 | `cockpit_controls.py` | every cockpit control without a function yet (listed in COCKPIT_CONTROLS.md) |
 
 ## Changing the aircraft's logic (no 3D work, no converter)

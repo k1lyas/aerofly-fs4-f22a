@@ -31,6 +31,13 @@ SWELL = (0.61, 1.13)          # slow amplitude swells, Hz (0.61..1.09 of the lev
 GATE = (0.29, 0.47, 0.60)     # bursts: two slow waves near their peak together (> 0.60 of the product): ~every 2 s
                               # (0.23 / 0.37 / 0.80: every ~13 s, too far apart, in-game 2026-12-10)
 
+# the speed brake's turbulence (make_f22 F22AirBrakeBuffet, 0..1, 2026-12-19): a light buzz at full strength, the
+# shake's level BRAKE_SHAKE (the light band; its rattle comes with it: gload_mix BY_BUFFET, light from 0.2)
+BRAKE_SHAKE = 0.35
+# its strength against the brake's (brake out x q share): as is up to ~300 kt, half above 400 kt (too strong there, the
+# user 2026-12-19) - 400 kt is a share of 0.63, 500 kt 1.0
+BRAKE_SHAKE_BY = ((0.0, 0.0), (0.33, 0.33), (0.63, 0.32), (1.0, 0.5))
+
 HEAD = 'F22Head'
 HEAD_MASS = 5.0               # kg (head and helmet)
 # fore-aft / lateral / vertical. The seated body's 4-8 Hz first (4 / 3 / 5, zeta 0.4): the view swayed on a light roll
@@ -81,7 +88,11 @@ def apply(ns):
             Map=' %s ' % ' '.join('(%.3f %.2f)' % p for p in SHAKE_AOA))
     load = o('linear', 'F22ShakeLoad', Input='F22BuffetLoad.Output', Scaling=SHAKE_LOAD)
     any_ = o('maximum', 'F22ShakeAny', Inputs=' %s %s ' % (aoa, load))
-    B = o('product', 'F22ShakeBuffet', Inputs=' %s F22BuffetSpeed.Output ' % any_)
+    flight = o('product', 'F22ShakeFlight', Inputs=' %s F22BuffetSpeed.Output ' % any_)
+    brake = o('linear_interpolation', 'F22ShakeAirBrakeBy', Input='F22AirBrakeBuffet.Output',
+              Map=' %s ' % ' '.join('(%.2f %.2f)' % p for p in BRAKE_SHAKE_BY))
+    brake = o('linear', 'F22ShakeAirBrake', Input=brake, Scaling=BRAKE_SHAKE)
+    B = o('maximum', 'F22ShakeBuffet', Inputs=' %s %s ' % (flight, brake))
     light = blend('F22ShakeLight', [(wave('F22ShakeL%d' % i, hz, 0.7 * i), w) for i, (hz, w) in enumerate(LIGHT)])
     heavy = blend('F22ShakeHeavy', [(wave('F22ShakeH%d' % i, hz, 1.3 * i), w) for i, (hz, w) in enumerate(HEAVY)])
     lat = blend('F22ShakeLat', [(wave('F22ShakeY%d' % i, hz, 2.1 * i), w) for i, (hz, w) in enumerate(LATERAL)])

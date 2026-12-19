@@ -1,7 +1,7 @@
 {
- "version": "1.0.0",
- "built": "2026-12-11",
- "source_commit": "f1aaa06",
+ "version": "1.0.1",
+ "built": "2026-12-19",
+ "source_commit": "9b88002",
  "repository": "k1lyas/aerofly-fs4-f22a",
  "donor_read": [
   "f18.tmd",
@@ -33,15 +33,16 @@
   "f15e_jet_00_int.tsb": "f15e/jet_00_int.tsb",
   "f15e_jet_01_int.tsb": "f15e/jet_01_int.tsb",
   "f15e_jet_02.tsb": "f15e/jet_02.tsb",
-  "f15e_jet_afterburn.tsb": "f15e/jet_afterburn.tsb"
+  "f15e_jet_afterburn.tsb": "f15e/jet_afterburn.tsb",
+  "uh60_apu_running.tsb": "uh60/apu_running.tsb"
  },
  "tested_games": [
   {
-   "label": "Steam build 26705403, macOS",
+   "label": "Steam build 27501384, macOS",
    "donor": {
-    "f18.tmd": "97db0f196b904228b09d54cfbcf56ee2ad9efb817baaff4a40265c63a1f94e98",
-    "f18.tmc": "c12a60885fcabcda6371ceba4eacbf460d9d74c5cf3a002a1b8d0295011a2330",
-    "controls.tmd": "a1d62b42576b58a341c69cdd632ed09254f866a22bb9217b5f6ceaf145e4baaa",
+    "f18.tmd": "cbc9e1885399e94039b88c2c8789effdfd87014823ba55634d5614d0196b9cde",
+    "f18.tmc": "33973ce358f0e44aa0f29eeb2ff38ef64bf8c1c2a4d976536d04d6fe93886871",
+    "controls.tmd": "2858dcaa6ed9a4cf86dc4d12fd41ed43187f71a70af37b3e28ce3db8c2cc29e2",
     "copilot.tmc": "be2eb3d721e916b37fe60c0f034df482c7f45cb6d492b86533a7c41ed6e40582",
     "f18_clean.tmd": "18b4f540ddc5224dfe93c036ded01184d4e8b4df7f3a335c83fa2e7e636b4e01",
     "f18_cold.tmd": "82f0918e41509409986953111b440a99382f8b38e9183f3df8100647d18d4dbc",
@@ -66,29 +67,31 @@
     "f15e/jet_00_int.tsb": "a77439dbc8d2e6e60ce36dd1dbc93b222c9444904c387bb0b7370b3defdaa866",
     "f15e/jet_01_int.tsb": "0a7b7f0084bd8856920e16a0064d05069801fdf162b8807b90b43226fe18a6bd",
     "f15e/jet_02.tsb": "10dfe9376803ed728f101b0a096e778cae08b64b85793ebeefc7761561985d90",
-    "f15e/jet_afterburn.tsb": "a60505b54363f4a3565f8eedd9e0ea39afcd11b2eccfb94e16d0f4da60f078d1"
+    "f15e/jet_afterburn.tsb": "a60505b54363f4a3565f8eedd9e0ea39afcd11b2eccfb94e16d0f4da60f078d1",
+    "uh60/apu_running.tsb": "554497fe95ac0513f8ba2ba4d08ee4c036d510f990b9ca3ab1f3f3b96cc711a1"
    },
    "output": {
     "controls.tmd": "53e604c402262a8fc7c7c7a7ed942cba4ff740f8cce59c40438433e1b50860a1",
     "copilot.tmc": "7ec51074860638483299b0d2354167e019f4d04aed04de29d0f7619dc6281e84",
     "crimson_squadron/option.tmc": "270b0c19c914851fe6a5cf3d78faf4a8218b7172c6781da79f23df127ea0fd90",
-    "f22.tmc": "cb932b32cef65ff8c89dc3ce4b566a3e8e630c6cbc975a0531d65816d7fdfac3",
-    "f22.tmd": "e04cbbf1e992eb7b76aed8c71427c371a4d5130d80037639e4af93fbc87e7ec8",
-    "f22_clean.tmd": "c1292137e6cd8a0666d25cd5a354d64d534d2ad5896f19d16433f528c7102842",
-    "f22_cold.tmd": "f15a30e0ebf00eaad521a70494591de62df37e74b801acfd41f668852f94b471",
-    "f22_flaps.tmd": "929b4ca6abcedc3eaf7d61f770280c4d0baa92aa9f4fb97caf3fec2dee79223c",
-    "f22_gear.tmd": "b66a140978e3918aaaf2877da79a1016a5bc7476e5a8bd08468aa117b68fd21a",
-    "f22_landing.tmd": "b0ea24be0db7b91f7d076494053ce492841f1c27fcfbb38b5ca64ec2d2698299",
-    "f22_start.tmd": "8320ab5b3eb92b99744a40ffc34db5f0388e60dfc2fcfcd1ada17ed82d56274d",
-    "f22_takeoff.tmd": "28cbb830de07ea970b825db0a397d5fe4ab5367b2e6e079d9c57b2ae803b7fb7",
+    "f22.tmc": "129334d27a84a57b86386e79ea72470c721761804e3ece0398a30bd0c8fa8c50",
+    "f22.tmd": "c186285b0f3a4dfd339ec4fa7ca86defc1a799212ecfdb85aaf492ad00149a94",
+    "f22_clean.tmd": "f42d7e4722a2cf442b815ad31e00105811791594b7db0d224c120c3186877706",
+    "f22_cold.tmd": "04c984822c9c83fa796b63ed03b831736559fad8d1c1db8656cf348a4e533708",
+    "f22_flaps.tmd": "8cfd386a8b36452ffd5c74ec57034a7bf0b7e8120c8c1e9fe878894eaf7ea05b",
+    "f22_gear.tmd": "01aecf4683330b86c969719d30eb7c25d761dd7c1863552b666af9cd8de0edea",
+    "f22_landing.tmd": "fcb1e0a3d6abcd0443154795587ded213e898607c9028184f773f2c02f487519",
+    "f22_start.tmd": "cc081ad137ce6d948e0817e506776d950e95d212e82e4cc6c9428f54f634cdb6",
+    "f22_takeoff.tmd": "cdb29760f3639947fcacc57834df5fece191adb7c9f9ddda317ef10b7922eb88",
     "isaf_mobius_one/option.tmc": "f6b02df338bd1c8e938f65d239db50b7711fc3bdec1e4fb807a55a3ddad8a6b3",
     "option.tmc": "c7f1aa108a2253899ce0b20a836858ccdf9dfffa85e4269323ac09ec7bd2aa93",
     "stores/option.tmc": "1308718448716d5549669005f18f62c8845edeb00e860664ba12dbd4cdb80ba9",
-    "stores/system.tmd": "f47bab1e6d5c0705c39fb853521240119d499114417513dc61d98aef9d94bcd2",
+    "stores/system.tmd": "24890dec2bad2fcc2f1011eb0878cf2e01d28b4ac6c88dec5eceed9e31639532",
     "tuaf_kaan/option.tmc": "e4d6b7c4f64eb85817d2308628b1f02da8638b50249f79161058ea2604242e4e",
     "usaf_ak193/option.tmc": "53c91fa4002467f02f73c96d463d92e9cb10261ccf4b383c1e56a823dea5bb70",
     "usaf_ed005/option.tmc": "cbad2e39dd474721266fd2cdf6c410cdec2161ebf93dcbd1824b8b753314381c",
-    "usaf_ot_mirror/option.tmc": "103f813b1e4ba541fa3a565238151288192d56b1028fd35b559e1d846902cf3c"
+    "usaf_ot_mirror/option.tmc": "103f813b1e4ba541fa3a565238151288192d56b1028fd35b559e1d846902cf3c",
+    "usaf_weathered/option.tmc": "d93141124eafafcc39c62db1e122a00c63af095deb488ec6648a96308a92e9cc"
    }
   }
  ]

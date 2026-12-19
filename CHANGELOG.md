@@ -1,5 +1,58 @@
 # Changelog
 
+## v1.0.1
+
+On the ground
+- A ground crew after a cold start, in three steps. First the crew services the aircraft on the power cart's power
+  (no battery needed), and the lower MFD lights by itself with the new **GROUND** page: what is going on, the load,
+  the fuel and what to do - load presets on the left keys, refuelling 25 / 50 / 75 / 100 % and STOP on the top keys,
+  **GO** / **CLR** for a rearm, **READY** to send the crew away. Then the aircraft waits for you, dark; with the
+  battery on, the covers, plugs and pins come off, the ladder goes as the canopy closes, the chocks at the brake
+  release. Switching the battery, the APU or an engine on, or releasing the brake, ends the servicing at once
+- ICP OTHR → GRND: LOAD, REFUEL, CREW (CREW ON while they are there; CALL CREW calls them back at any stop: on the
+  ground, stopped, parking brake, engines off), DONE. The ICP opens this page as the crew arrives
+- Rearming as in DCS: on the ground the SMS LOAD keys and the presets set a new load (the stations that change are
+  boxed), **GO** has the crew hang it station by station - 15 s for the bays, 10 s for each wing station that
+  changes - and **CLR** drops it. A preset picked in the air is still set at once
+- The crew chief talks to you on the interphone: as the crew arrives, on a rearm and a refuel, at READY, through
+  your start (APU, ground power, ladder, each engine, the FLCS check) and as the chocks come out. The pilot calls FOX
+  THREE / FOX TWO at each launch, WINCHESTER after the last missile and JETTISON
+- The APU: its two doors on the spine open before it turns (inlet and exhaust, on their own hinges and arms), it
+  spools up in about 12 s with the UH-60's APU sound from your game and a blast at the start; muffled in the cockpit with the canopy shut
+- An engine starts when its throttle is moved out of cut-off. A throttle axis stops at idle: cut-off and back are
+  the game's **Engine master** controls (one per engine, in its control settings). An engine shut down with its
+  FADEC switch no longer restarts by itself when the APU comes on; MOTOR turns it while held
+- The nose can be held up on the take-off run and the landing roll: on the wheels the stick moves the stabilators
+  over their whole travel; the centre of gravity moved aft as on the real aircraft; our own flap and aileron droop
+  with the gear down (the F/A-18's approach mode and 50 % auto trim gone)
+
+Under g
+- Vision under g: grey from about 8.5 g, black by about 10.5 g for a rested pilot - lower when tired or after pushing
+  and pulling; a slow breath in it while grey. Held black, **G-LOC**: about 12 s out, the stick and pedals let go
+  (Auto-GCAS still flies), then the sight comes back in about 1.5 s
+- Its sounds: the cockpit fades deep in the grey while the breathing stays, a heartbeat from the first grey, pressure
+  in the ears, a ringing as you come to. **G EFF** on the FAIL page switches all of it off
+
+Stores
+- Jettisoned pylons tumble and fall behind, bay missiles dropped unlit turn nose into the airflow, tanks fall as
+  part-full tanks - the outer ones no longer stop broadside and hang at the horizon
+- EMER JETT has no separate first press: held, the tanks go at 3 s, the pylons at 5 s; the round button stays pushed
+  in while held
+- The SMS JETT keys name their stations (LO LI RI RO)
+
+Cockpit and outside
+- The game's own pilot figure (as in the F-15E and MB-339), hands on the stick and throttles, feet on the pedals; he
+  boards when the crew leaves
+- A clearer canopy, closer to the stock jets'
+- The speed brake rumbles and shakes the cockpit a little, more at speed
+- The airflow hiss in the cockpit is gone
+- New livery **USAF Weathered**: the panel tones of a real worn F-22, with a slight metallic sheen
+- The aircraft's description in all the game's 21 languages
+
+Game updates
+- Aerofly FS 4 4.10.1.1 changed the F/A-18's main gear; the F-22 keeps the gear it was tested with. Its new airspeed
+  trend no longer stops the aircraft from loading
+
 ## v1.0.0 — final version
 
 The last planned version: from here on, fixes only.

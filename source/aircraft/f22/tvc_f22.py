@@ -74,6 +74,16 @@ DIRECT_FADE_RATE = 0.5              # 1 / s
 # stabilator travel (rad of the joint; negative = trailing edge up, nose up): the F-22's is not public - the F/A-18's,
 # whose laws fly it: 24 deg trailing edge up, 10.5 down
 STAB_TEU_DEG, STAB_TED_DEG = 24.0, 10.5
+# On the ground the stick moves the stabilators over their whole travel, as a fly-by-wire jet's ground mode does (the
+# F-22 aerobrakes on the landing roll with them far trailing edge up). The Hornet's laws on the ground gave only ~9 deg
+# at full pull plus their takeoff trim (DATA page, 2026-12-13: -8.7 deg at stick -0.93, 109 kt): enough to start the
+# rotation, not to hold the nose - at 8-10 deg of pitch the tail's angle of attack was gone, the nose could not be
+# held on the take-off run and fell at once after the touchdown (11 -> 1 deg in 1.5 s at 133 kt). Faded in and out
+# with the ground sensor over GROUND_PITCH_FADE s, so a touchdown or a lift-off hands the tail over gently.
+GROUND_PITCH_FADE = 1.0
+# (1.0.1 tried a HOLD mode beside this one - the released stick held the pitch, for keyboards whose stick springs
+# back. Out by the user, 2026-12-17: like the Hornet's auto trim it flew the aircraft instead of the pilot, and on
+# the landing roll it had to be fought. The ground mode is the stick only, as a pilot holds it.)
 # The stabilator command alone hardly moved the nozzles in steady flight ('static'), and not at all on the ground below
 # 95 kt: the stick also feeds them directly. It adds no loop gain, the controller closes around it.
 STICK_FEED = math.radians(8.0)
@@ -205,7 +215,19 @@ def apply(dyn):
               Weight0=1.0, Weight1=1.0),
         _node('product', 'F22DirectTailBlended', Inputs=' F22DirectTail.Output F22DirectBlend.Output '),
         _node('product', 'F22ControllerTailKept', Inputs=' VectorTailMean.Output F22DirectKeep.Output F22PitchQGain.Output '),
-        _node('mixlinear', 'F22TailPitch', Input0='F22ControllerTailKept.Output', Input1='F22DirectTailBlended.Output',
+        _node('mixlinear', 'F22TailPitchAir', Input0='F22ControllerTailKept.Output', Input1='F22DirectTailBlended.Output',
+              Weight0=1.0, Weight1=1.0),
+        # the ground mode (GROUND_PITCH_FADE): stick to stabilators over the full travel, no trim
+        _node('servoclassic', 'F22GroundPitchBlend', Input='OnGroundSensor.Output', Speed=1.0 / GROUND_PITCH_FADE, P1=1.0),
+        _node('linear', 'F22GroundPitchKeep', Input='F22GroundPitchBlend.Output', Scaling=-1.0, Offset=1.0),
+        # (the stick as the ground mode sees it - a test build puts its test pilot in here)
+        _node('linear', 'F22GroundStick', Input='ServoElevatorStick.Output', Scaling=1.0),
+        _node('linear_interpolation', 'F22GroundPitchStick', Input='F22GroundStick.Output',
+              Map=('tmvector2d', ' (-1.0 %.4f) (0.0 0.0) (1.0 %.4f) ' % (-math.radians(STAB_TEU_DEG),
+                                                                         math.radians(STAB_TED_DEG)))),
+        _node('product', 'F22TailPitchAirPart', Inputs=' F22TailPitchAir.Output F22GroundPitchKeep.Output '),
+        _node('product', 'F22TailPitchGroundPart', Inputs=' F22GroundPitchStick.Output F22GroundPitchBlend.Output '),
+        _node('mixlinear', 'F22TailPitch', Input0='F22TailPitchAirPart.Output', Input1='F22TailPitchGroundPart.Output',
               Weight0=1.0, Weight1=1.0),
         _node('mixlinear', 'F22TailRoll', Input0='FlightController.OutputLeftTaileron',
               Input1='FlightController.OutputRightTaileron', Weight0=0.5, Weight1=-0.5),

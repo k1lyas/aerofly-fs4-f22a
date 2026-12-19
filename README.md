@@ -7,15 +7,15 @@
 
 ![F-22A with the MAX load - four tanks and eight AIM-120C on the wing stations - over an Alpine valley](media/max.jpg)
 
-A free, open-source add-on aircraft for the desktop version of Aerofly FS 4 (Windows, macOS) - version 1.0.0.
+A free, open-source add-on aircraft for the desktop version of Aerofly FS 4 (Windows, macOS) - version 1.0.1.
 Not affiliated with or endorsed by IPACS, Lockheed Martin, Eagle Dynamics or Grinnelli Designs.
 
 **[Download the latest release](https://github.com/k1lyas/aerofly-fs4-f22a/releases/latest)** - unzip, run the installer, fly. How to fly it:
 **GUIDE.md**. News, questions and bug reports: [the forum thread](https://www.aerofly.com/community/forum/index.php?thread/30495-f-22a-raptor-for-aerofly-fs4-work-in-progress-videos-updates-feedback-welcome/).
 
-> **Version 1.0 is the final version**: from here on, fixes only. Developed and flown on macOS; players fly it on
-> Windows 11 too. If something does not work, please tell us in the forum thread - with `f22_install.log` from your
-> Aerofly user folder if the installer failed.
+> **Version 1.0.1**: a ground crew that talks to you, rearming as in DCS, vision under g and G-LOC, the game's pilot
+> figure (CHANGELOG.md). Developed and flown on macOS; players fly it on Windows 11 too. If something does not work,
+> please tell us in the forum thread - with `f22_install.log` from your Aerofly user folder if the installer failed.
 
 ![The cockpit in flight: HUD, the SMS page with the stores seen from the front, map, engine and flight control pages](media/cockpit.jpg)
 
@@ -28,31 +28,35 @@ Not affiliated with or endorsed by IPACS, Lockheed Martin, Eagle Dynamics or Gri
 - **Exterior and cockpit** of the F-22A (model of the Grinnelli Designs DCS World mod, GPL-3) - every switch, knob,
   key, thumbwheel and rocker moves and clicks; lettering lit white by day and NVIS green at night
 - **Displays**: HUD, moving map / HSI, engine (round N2 gauges), fuel, FPAS, flight control, systems, status,
-  approach and stores pages; live checklists; screens that follow the phase of the flight (AUTO); UFDs with ICAWS
+  approach, stores and ground crew pages; live checklists; screens that follow the phase of the flight (AUTO); UFDs with ICAWS
   warnings, a standby attitude indicator, timer and NAV pages; ICP with radio, navigation, autopilot, autothrottle,
   load and refuelling pages, HDG / CRS thumbwheels; screen modes OFF / NIGHT / DAY
-- **Systems**: cold start with APU, engine start from the throttles, electrical and hydraulic systems, fuel burn with
+- **Systems**: cold start with APU (its doors open on the spine), engine start from the throttles, electrical and hydraulic systems, fuel burn with
   tank sequencing and cross-feed, a real calibrated airspeed up to M 2.25
 - **Flight**: thrust vectoring nozzles driven by the flight control laws, autothrottle, Auto-GCAS; buffet you feel
-  and hear, breathing in the mask and the anti-g suit under g
+  and hear, breathing in the mask and the anti-g suit under g; vision greying and blacking out under g, G-LOC
 - **Stores**: three weapon bays and four wing stations - 600 gal tanks, AIM-120C and AIM-9X, up to 4 tanks and 16
   missiles. Missiles can be released for the pictures (each ejected or rail-launched, flying on its own glowing motor;
   no targets); tanks and pylons jettisoned as on the F-16 and F/A-18 (guarded EMER JETT, selective jettison on the
-  SMS page, also from a key). The load is picked in the cockpit: presets anywhere, station by station on the ground
-- **On the ramp**: after a cold start the ladder, chocks, intake and exhaust plugs, control locks, REMOVE BEFORE
-  FLIGHT streamers, a ground power cart (real ground power), an R-11 refueller, a lift truck and munitions trailers -
-  taken away as you prepare the aircraft. **Ground refuelling** anywhere on the ground, hot or cold: an R-11 comes up
-  with its hose
+  SMS page, also from a key). The load is picked in the cockpit: presets in the air, on the ground set and confirmed,
+  then hung by the crew station by station
+- **On the ramp**: after a cold start a ground crew services the aircraft (the GROUND page on the lower MFD: load,
+  refuelling, READY), then the ladder, chocks, intake and exhaust plugs, control locks, REMOVE BEFORE FLIGHT streamers,
+  a ground power cart (real ground power), an R-11 refueller, a lift truck and munitions trailers are taken away as
+  you prepare the aircraft; call the crew back at any stop. **Ground refuelling** anywhere on the ground, hot or cold:
+  an R-11 comes up with its hose
 - **Failures and damage**: engine, electrical, hydraulic, fuel, stores and gear failures by hand, at random in quiet
   flight or caused by how you fly; wings and fins that can be torn off, burst tyres, collapsing gear
-- **Voice warnings**: PULL UP, ALTITUDE, BINGO, OVER G, ENGINE / FIRE
-- **Your own liveries**: six community liveries included, and a kit to paint and build your own (LIVERIES.md)
+- **Voices**: warnings (PULL UP, ALTITUDE, BINGO, OVER G, ENGINE / FIRE), the crew chief on the interphone through
+  the servicing and your start, your own FOX / WINCHESTER / JETTISON calls
+- **Your own liveries**: six community liveries and our USAF Weathered included, and a kit to paint and build your own
+  (LIVERIES.md)
 
 ## What you need
 
 - Aerofly FS 4 for PC or Mac (Steam). The mobile version does not load add-on aircraft (for Android there is an
   unofficial way, see "Android" below).
-- The stock **F/A-18C** that comes with the game (it does - do not delete it).
+- The stock **F/A-18C**, **F-15E** and **UH-60** that come with the game (they do - do not delete them).
 - Windows: nothing else - the package brings its own Python (the official embeddable Python from python.org in the
   folder `python`; nothing is installed on your computer).
 - macOS: Python 3, part of Apple's command line developer tools. If they are missing, the installer's first start
@@ -62,9 +66,10 @@ Not affiliated with or endorsed by IPACS, Lockheed Martin, Eagle Dynamics or Gri
 ## Why there is an installer
 
 The flight model, systems and displays of this add-on are built on the game's F/A-18C, its engine sounds are the
-game's F-15E's. Those files belong to IPACS, so they are **not in this package**. The installer reads the F/A-18 of
-*your own* game, writes the F-22's configuration files from it on your computer and copies the F/A-18's sounds and
-the F-15E's engine sounds next to them. The game's own folder is not changed; only `aircraft/f22` in your Aerofly user
+game's F-15E's, its APU sound the UH-60's, its pilot figure the one the F-15E carries. Those files belong to IPACS, so
+they are **not in this package**. The installer reads the F/A-18 of *your own* game, writes the F-22's configuration
+files from it on your computer and copies the F/A-18's sounds, the F-15E's engine sounds and the UH-60's APU sound
+next to them. The game's own folder is not changed; only `aircraft/f22` in your Aerofly user
 folder is written.
 
 ## Install
@@ -146,7 +151,7 @@ To undo it, put the original `.tme` back.
   version. The log shows your folders, which may contain your user name - replace it if you like.
 - The aircraft loads but behaves oddly after a game update: look for a newer release; report it in the thread.
 
-Tested with: Aerofly FS 4 Steam build 26705403, macOS. Reports from other systems and game versions are welcome.
+Tested with: Aerofly FS 4 Steam build 27501384, macOS. Reports from other systems and game versions are welcome.
 
 ## Known limits of this version
 
@@ -158,11 +163,15 @@ Tested with: Aerofly FS 4 Steam build 26705403, macOS. Reports from other system
 - The refuelling truck stands on the plane the wheels stand on and does not see buildings or grass beside the
   aircraft.
 - Items marked *(untested)* in GUIDE.md follow the F/A-18's logic and were not checked in the F-22 yet.
+- Missiles fired and stores jettisoned do not come back with a rearm: choose the livery again (the aircraft reloads
+  where it is), then load.
+- On Macs, Aerofly FS 4 4.10.1.1 (its new Metal 4 renderer) can freeze the screen now and then - with the stock
+  aircraft too; it is the game's, not the add-on's.
 
-## After 1.0
+## What next
 
-This is the last planned version: bugs get fixed, no new features are planned. The add-on is open for
-others to take further - see **CONTRIBUTING.md**.
+Fixes, and new things when there is time and interest. The add-on is open for others to take further - see
+**CONTRIBUTING.md**.
 
 ## Want to help?
 

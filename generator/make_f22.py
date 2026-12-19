@@ -115,6 +115,11 @@ def obj(lst, type_, name, before=None, **fields):
 root = tmd.load(os.path.join(DONOR, 'f18.tmd'))
 mm = root.children[0].children[0]
 dyn, gfx, snd = mm.find('DynamicObjects'), mm.find('GraphicObjects'), mm.find('SoundObjects')
+# the donor's physics the F-22 was tested with, whatever the game's F/A-18 has now (donor_pin_f22.py: a game update
+# reworked its main gear, 2026-12-18)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import donor_pin_f22
+donor_pin_f22.apply(dyn)
 D = {o.name: o for o in dyn.children}
 DONOR_R0 = {o.name: o.get('R0') for o in dyn.children if o.find('R0') is not None}
 
@@ -181,7 +186,16 @@ _, _, strake_area = mac(ay[:2], wle[:2], wte[:2])
 # fuselage) give the Hornet ~4 % MAC static margin, this F-22 ~13 %: the Hornet's control laws hunted with it - pitch
 # bobbing on the take-off run at 200-228 kt, trim running to -50 % / +100 % holding low altitude, the nose dropping on
 # the landing. Half of the difference first, telemetry to follow.
-CG_AFT = 0.08
+# + 7 % more (1.0.1, 2026-12-13), close to the rest of that difference: the nose could not be held up on the take-off run
+# or the landing roll. Measured on the ground (a test build's wheel loads at rest, 27.9 t): 16.3 % of the weight on the
+# nose wheel, the CG 1.05 m ahead of the main wheels - the Hornet's share (16 %), the stock F-15E has 5 % and rolls the
+# whole runway on its mains, as the real F-22 holds its nose up long after the touchdown. 0.15 first: 11.2 % on the
+# nose wheel at rest with full tanks; with the stabilators at full travel (a test build's test pilot,
+# 2026-12-17) the take-off came out real (nose off ~110 kt, lift-off 137 kt full) but the landing roll held ~7 deg at
+# 122 kt and lost the nose by 114 kt. + 3 % more (0.18, the user's choice 2026-12-17): the weight's moment about the
+# main wheels ~20 % less; the flaps' own nose-down moment (~90 kN m estimated) stays - the F-22's landing-roll flap
+# setting is not public. By the same rough neutral points the static margin stays about the Hornet's
+CG_AFT = 0.18
 X_CG = s_xle - (CG_FRACTION + CG_AFT) * s_mac
 print('F-22: wing area (outboard of y=%.1f) %.1f m2 + strake %.1f m2 per side, MAC %.2f, LEMAC %.2f -> CG x=%.2f'
       % (GLOVE_Y, s_area, strake_area, s_mac, s_xle, X_CG))
@@ -315,6 +329,12 @@ main_stroke = max(math.sqrt(sum(x * x for x in l['translation'][-1])) for p in a
 nose_stroke = max(math.sqrt(sum(x * x for x in l['translation'][-1])) for p in anim.values() for l in p['links']
                   if l['kind'] == 'table' and l['arg'] == 1)
 M_NOMINAL = 27900.0
+# where the game puts the internal fuel's mass (x, m): ~0.96, ahead of the empty CG - from the wheel loads at rest with
+# full tanks (a test build, 2026-12-13: 16.3 % on the nose wheel at 27.9 t with the empty CG at x 0.43; fuel_tank
+# masses sit at one fixed place of their body, 2026-12-09). The legs are sized for the CG with that fuel: on the empty
+# CG alone (as until 1.0) the nose leg was sized ~15 % light, and with the CG moved aft in 1.0.1 it would have been ~35 %
+FUEL_X = 0.96
+X_CG_NOMINAL = (X_CG * TOTAL + FUEL_X * (M_NOMINAL - TOTAL)) / M_NOMINAL
 MAIN_STATIC, NOSE_STATIC = 0.050 / 0.099, 0.199 / 0.317       # static compression, fraction of the stroke
 MAIN_GEO = {}
 for side in ('Left', 'Right'):
@@ -400,7 +420,7 @@ def oleo(dmp, load, stroke, static, l_ext, l_cmp, l_s, r_ext=1.0, r_cmp=1.0, r_s
 
 
 x_n, x_m = nw['center'][0], lw['center'][0]
-W_MAIN = M_NOMINAL * 9.81 * (X_CG - x_n) / (x_m - x_n) / 2
+W_MAIN = M_NOMINAL * 9.81 * (X_CG_NOMINAL - x_n) / (x_m - x_n) / 2
 W_NOSE = M_NOMINAL * 9.81 - 2 * W_MAIN
 for side in ('Left', 'Right'):
     gm = MAIN_GEO[side]
@@ -850,8 +870,12 @@ for k_, mode_ in enumerate(('STRS', 'JETT', 'LOAD')):
     obj(dyn, 'event_value', 'F22SmsModeSet%d' % k_, _sms_at, Input='%.1f' % k_, Events=' F22SmsMode.Set ')
     obj(dyn, 'logic_equal', 'F22SmsModeIs%d' % k_, _sms_at, Input0='F22SmsMode.Output', Input1='%.1f' % k_)
 for st in stations_f22.ST:
+    # (1.0.1, the user 2026-12-19: unmarked the key was blank - nobody guessed the top keys pick stations) unmarked: the
+    # station's name (LO LI RI RO) where a pylon hangs, blank where none; marked: TANK / PYL, boxed
+    obj(dyn, 'multiplexer_text', 'F22JettStName' + st, _sms_at, InputSelect='F22PylonOn%s.Output' % st,
+        Inputs=' BlankLabel.Output %s ' % _sms_label(st))
     obj(dyn, 'multiplexer_text', 'F22JettSelText' + st, _sms_at, InputSelect='F22JettSel%s.Output' % st,
-        Inputs=' BlankLabel.Output %s %s ' % (_sms_label('TANK'), _sms_label('PYL')))
+        Inputs=' F22JettStName%s.Output %s %s ' % (st, _sms_label('TANK'), _sms_label('PYL')))
 
 
 def _sms_key(name, per_mode):
@@ -882,16 +906,21 @@ for k_, bay in enumerate(('Left', 'Center', 'Right', 'All')):
                                                          if k_ == 0 else _none])
 # (the selected kind's box: our own sprites, mfd_symbols SelBox* - the menu's box cut into the vertical figures)
 SMS_KEYS[10] = _sms_key('F22Sms120Key', [('F22Sms120MenuLabel.Output', 'F22WpnSelect120.Trigger', None), _none, _none])
-SMS_KEYS[11] = _sms_key('F22Sms9xKey', [('F22Sms9xMenuLabel.Output', 'F22WpnSelect9x.Trigger', None), _none, _none])
+# (1.0.1, the plan: stations_f22.plan) LOAD: REARM - the crew hangs the plan; CANCEL - it is dropped (keys 2 and 4: on the
+# top key REARM ran up into the stations' line, in game 2026-12-19)
+SMS_KEYS[11] = _sms_key('F22Sms9xKey', [('F22Sms9xMenuLabel.Output', 'F22WpnSelect9x.Trigger', None), _none,
+                                        (_sms_label('GO'), 'F22Rearm.Trigger', None)])
 SMS_KEYS[13] = _sms_key('F22SmsRelKey', [('F22SmsRelMenuLabel.Output', 'F22Pickle.Trigger', None),
-                                         ('F22SmsRelMenuLabel.Output', 'F22Pickle.Trigger', None), _none])
+                                         ('F22SmsRelMenuLabel.Output', 'F22Pickle.Trigger', None),
+                                         (_sms_label('CLR'), 'F22DraftCancel.Trigger', None)])
 for k_, st in zip((15, 16, 18, 19), stations_f22.ST):
     SMS_KEYS[k_] = _sms_key('F22SmsSt%sKey' % st, [_none,
                                                     ('F22JettSelText%s.Output' % st, 'F22JettMark%s.Trigger' % st,
                                                      'F22JettSelTank%s.Output' % st),
-                                                    ('F22FitText%s.Output' % st, 'F22LoadStation%s.Trigger' % st, None)])
+                                                    ('F22FitText%s.Output' % st, 'F22LoadStation%s.Trigger' % st,
+                                                     'F22DraftChanged%s.Output' % st)])
 SMS_KEYS[17] = _sms_key('F22SmsBaysKey', [_none, (_sms_label('BAYS'), 'F22JettMarkBays.Trigger', 'F22JettSelBays.Output'),
-                                          ('F22BaysText.Output', 'F22LoadBays.Trigger', None)])
+                                          ('F22BaysText.Output', 'F22LoadBays.Trigger', 'F22DraftChangedBays.Output')])
 for prefix in ('LeftMFD', 'RightMFD', 'MPCD', 'LowerMFD'):
     # MENU of the BAY page: the Hornet stores page's own MENU button (back to the menu). Copied from the support menu
     # page, it was that page's MENU label, whose events are emptied above (the label must not flip menus) - the BAY
@@ -1083,6 +1112,25 @@ for name, cond, pages, chk in MFD_PHASES:
             Inputs=' F22Ph%s.Output F22MfdAuto%s.Output F22MfdReady%s.Output ' % (name, k, k))
         obj(dyn, 'event_edge_rising', 'F22Ph%s%sEdge' % (name, k), D['F22BayMenuLabel'],
             Input='F22Ph%s%s.Output' % (name, k), Events=' Set%s%s.Trigger ' % (prefix, page), Value=1.0, Threshold=0.5)
+# GROUND (1.0.1): the lower MFD to the GROUND page as the crew arrives (whatever AUTO), to STAT as they leave
+obj(dyn, 'logic_confirm_delay', 'F22GndPageShown', D['F22BayMenuLabel'], Input='F22GndCrewOn.Output', TimeUp=2.0,
+    TimeDown=0.0001, Threshold=0.5)
+obj(dyn, 'event_edge_rising', 'F22GndPageEdge', D['F22BayMenuLabel'], Input='F22GndPageShown.Output',
+    Events=' SetLowerMFDAttackRadar.Trigger ', Value=1.0, Threshold=0.5)
+obj(dyn, 'event_edge_falling', 'F22GndPageLeftEdge', D['F22BayMenuLabel'], Input='F22GndPageShown.Output',
+    Events=' SetLowerMFDMissionInitialization.Trigger ', Value=0.0, Threshold=0.5)
+for prefix in ('LeftMFD', 'RightMFD', 'MPCD', 'LowerMFD'):
+    # (left keys bare - the presets are written across the page beside them; refuel on the top keys, across)
+    keys = {5 + k: _menu_el('F22GndLoad%dButton' % k, 'F22GndLoadKeyName.Output', 'F22LoadAsk%d.Trigger' % k)
+            for k in range(len(stations_f22.PRESETS))}
+    keys.update({15 + k: _menu_el('F22GndFuel%dButton' % k, 'F22GndFuelName%d.Output' % k, 'F22RefuelAsk%d.Trigger' % k,
+                                  'F22RefuelLineOn%d.Output' % k) for k in range(4)})
+    keys[19] = _menu_el('F22GndFuelStopButton', 'F22GndFuelStopName.Output', 'F22RefuelStop.Trigger')
+    keys[4] = _menu_el('F22GndReadyButton', 'F22GndReadyName.Output', 'F22GndDone.Trigger')
+    # (1.0.1, stations_f22.plan) the right keys 2 and 4: GO (REARM), CLR (CANCEL)
+    keys[11] = _menu_el('F22GndRearmButton', 'F22GndRearmName.Output', 'F22Rearm.Trigger')
+    keys[13] = _menu_el('F22GndCancelButton', 'F22GndCancelName.Output', 'F22DraftCancel.Trigger')
+    _keep(D[prefix + 'AttackRadarMenuPage'], {2}, keys)
 # combat (MASTER ARM): the left MFD to SMS and back to ENG as before (below, always); the lower MFD with AUTO to FCS
 # while armed in the air, STAT once safe again
 obj(dyn, 'logic_and', 'F22PhArmedAir', D['F22BayMenuLabel'], Inputs=' MasterArmSafeSwitch.Output F22PhAirborne.Output '
@@ -1124,7 +1172,7 @@ for prefix, page in (('LeftMFD', 8), ('RightMFD', 4), ('MPCD', 2), ('LowerMFD', 
 # ICP = the F/A-18 up-front controller: its five option lines and scratchpad on the ICP windows, its keypad on the ICP
 # keys. The F-22 function keys open UFC pages - the Hornet's own (COM1 / COM2, A/P, STPT = waypoint) or F-22 pages
 # added to the UFC menu (NAV: ILS, TACAN, ADF, course, heading; ALT: altitude holds; HUD: declutter, baro / radar
-# altitude; OTHR: LOAD, A/T, ADF2 - not the Hornet's carrier beacon / data link; IFF has its own key). Hornet page
+# altitude; OTHR: GRND (LOAD, REFUEL, CREW, DONE), A/T, ADF2 - not the Hornet's carrier beacon / data link; IFF has its own key). Hornet page
 # numbers: 1 A/P, 2 IFF, 3 TACAN, 4 ILS, 5 D/L, 6 BCN, 9 heading, 10 course, 11 HSI time, 12 waypoint, 15 / 16 ADF1 / 2.
 ufc = D['UpFrontController']
 anchor = ufc
@@ -1217,7 +1265,8 @@ obj(dyn, 'constant_text', 'F22AltFloorEntryLabel', anchor, Input=':ALOW')
 ALT_FLOOR_PAGE = ufc_page('F22UFCPageAltFloor', [('F22AltFloorEntryLabel.Output', 'DEV0.Trigger')])
 # LOAD page (OTHR -> LOAD, 2026-11-27: the load picked where it can be seen; anywhere, in the air too - in place
 # of the codes 9901-9904): the presets, the colon on the one set (stations_f22.icp_labels); the stores the SMS shows
-LOAD_PAGE = ufc_page('F22UFCPageLoad', [(lbl, 'F22LoadSet%d.Trigger' % k) for k, lbl in enumerate(stations_f22.icp_labels(obj, dyn, anchor))])
+# (1.0.1: F22LoadAsk - with the crew there into the plan for REARM (stations_f22.plan), else at once)
+LOAD_PAGE = ufc_page('F22UFCPageLoad', [(lbl, 'F22LoadAsk%d.Trigger' % k) for k, lbl in enumerate(stations_f22.icp_labels(obj, dyn, anchor))])
 assert ALT_FLOOR_PAGE == AT_PAGE + 1 and LOAD_PAGE == ALT_FLOOR_PAGE + 1
 enter_events = D['UpFrontEnterEvent'].get('Events').split()
 enter_events += ['ScratchPad.Clear'] * (AT_PAGE - len(enter_events))
@@ -1229,6 +1278,36 @@ obj(dyn, 'event_value', 'F22AltFloorSet', anchor, Input='ScratchPadValue.Output'
 # the colon on the target while refuelling)
 import refuel_f22
 REFUEL_PAGE = ufc_page('F22UFCPageRefuel', refuel_f22.icp_options(obj, dyn, anchor))
+# GRND page (OTHR -> GRND, 1.0.1, the user's 2026-12-17): the ground crew's - LOAD and REFUEL (from OTHR), CREW (call
+# them: on the ground, stopped, parking brake, engines off; the colon while they are there), DONE (they leave, a refuel
+# ends) - ground_f22.configs
+# (1.0.1, the user 2026-12-19: ':CREW' lit from the start read as a choice already made) CREW ON while they are there
+# (nothing to press), CALL CREW where they can be called, blank where not
+obj(dyn, 'constant_text', 'F22GndCrewOnText', anchor, Input=' CREW ON')
+obj(dyn, 'constant_text', 'F22GndCrewCallText', anchor, Input=' CALL CREW')
+obj(dyn, 'logic_and', 'F22GndCrewCallable', anchor, Inputs=' F22GndCrewOff.Output F22GndCrewCanCall.Output ')
+obj(dyn, 'mixlinear', 'F22GndCrewLabelSel', anchor, Input0='F22GndCrewOn.Output', Input1='F22GndCrewCallable.Output',
+    Weight0=2.0, Weight1=1.0)
+obj(dyn, 'multiplexer_text', 'F22GndCrewLabel', anchor, InputSelect='F22GndCrewLabelSel.Output',
+    Inputs=' BlankLabel.Output F22GndCrewCallText.Output F22GndCrewOnText.Output ')
+GRND_PAGE = ufc_page('F22UFCPageGround', [('LOAD', ufc_page_event(LOAD_PAGE)), ('REFUEL', ufc_page_event(REFUEL_PAGE)),
+                                          ('F22GndCrewLabel.Output', 'F22GndCrewCall.Trigger'),
+                                          ('DONE', 'F22GndDone.Trigger')])
+# (1.0.1, the user 2026-12-19: a new player never found it) while the crew is at the aircraft the ICP shows this page:
+# from their arrival (held 2 s - the cold start's decision first), set directly - no 30 s return to the main page
+obj(dyn, 'logic_confirm_delay', 'F22GndCrewShown', anchor, Input='F22GndCrewOn.Output', TimeUp=2.0, TimeDown=0.0001,
+    Threshold=0.5)
+obj(dyn, 'event_value', 'F22IcpToGround', anchor, Input='%.1f' % GRND_PAGE, Events=' UpFrontControllerPage.Set ')
+obj(dyn, 'event_edge_rising', 'F22IcpToGroundEdge', anchor, Input='F22GndCrewShown.Output',
+    Events=' F22IcpToGround.Trigger ', Value=1.0, Threshold=0.5)
+# and back to the main page as they leave, if it still shows GRND (the user 2026-12-19: after READY the ICP, dark on the
+# cart's power, came up on GRND with the APU)
+obj(dyn, 'logic_equal', 'F22IcpOnGround', anchor, Input0='UpFrontControllerPage.Output', Input1='%.1f' % GRND_PAGE)
+obj(dyn, 'event_value', 'F22IcpToMain', anchor, Input='0.0', Events=' UpFrontControllerPage.Set ')
+obj(dyn, 'event_demultiplexer', 'F22IcpLeaveGround', anchor, InputSelect='F22IcpOnGround.Output',
+    Events=' DEV0.Trigger F22IcpToMain.Trigger ')
+obj(dyn, 'event_edge_falling', 'F22IcpLeaveGroundEdge', anchor, Input='F22GndCrewShown.Output',
+    Events=' F22IcpLeaveGround.Trigger ', Value=0.0, Threshold=0.5)
 ICP_PAGES = {
     'Nav': ufc_page('F22UFCPageNav', [('ILS', ufc_page_event(4)), ('TCN', ufc_page_event(3)), ('ADF', ufc_page_event(15)),
                                       ('CRS', 'UpFrontControllerPageToSelectedCourse.Trigger'),
@@ -1240,8 +1319,8 @@ ICP_PAGES = {
                                       ('REJ2', hud_set('HUDRejectSwitch', 2)), ('BARO', hud_set('HUDBaroRadarSelectSwitch', 0)),
                                       ('RALT', hud_set('HUDBaroRadarSelectSwitch', 1))]),
     # (TIME out 2026-11-27: the Hornet's HSI time page only relabelled itself - the UFD clock does not read it)
-    'Other': ufc_page('F22UFCPageOther', [('LOAD', ufc_page_event(LOAD_PAGE)), ('F22AtLineLabel.Output', ufc_page_event(AT_PAGE)),
-                                          ('ADF2', ufc_page_event(16)), ('REFUEL', ufc_page_event(REFUEL_PAGE))]),
+    'Other': ufc_page('F22UFCPageOther', [('GRND', ufc_page_event(GRND_PAGE)), ('F22AtLineLabel.Output', ufc_page_event(AT_PAGE)),
+                                          ('ADF2', ufc_page_event(16))]),
     # (STPT: no page since 2026-11-27 - the Hornet's waypoint page only relabelled itself and MRK cleared the digits;
     # Aerofly sequences the route by itself)
 }
@@ -1292,8 +1371,13 @@ obj(dyn, 'input_default', 'UFDBrightnessWheel', anchor, Message='UFD.Brightness'
 # DDI's mode knob, NIGHT 0.3 of DAY (the Hornet's own map, LeftMFDDayNightBrightness - its day / night inputs, bound to
 # no control, stay at DAY). On a cold start the modes stand at OFF (STATE_EXTRA)
 for knob in cockpit_controls.MODES.values():
-    obj(dyn, 'linear_interpolation', 'F22%sModeLevel' % knob, anchor, Input='F22%sKnobRight.Output' % knob,
+    # (1.0.1, the user 2026-12-19) the lower MFD lit while the ground crew is at the aircraft (their power cart), its
+    # GROUND page on it (mfd_f22.ground_page): the first thing a new player sees after a cold start; its own knob after
+    lvl = 'F22%sModeLevel' % knob + ('Knob' if knob == 'LowerMfd' else '')
+    obj(dyn, 'linear_interpolation', lvl, anchor, Input='F22%sKnobRight.Output' % knob,
         Map=' (0.0 0.0) (1.0 0.3) (2.0 1.0) ')
+    if knob == 'LowerMfd':
+        obj(dyn, 'maximum', 'F22LowerMfdModeLevel', anchor, Inputs=' %s.Output F22GndCrewOn.Output ' % lvl)
 for side in ('Left', 'Right'):
     obj(dyn, 'product', 'UFD%sBrightnessValue' % side, anchor,
         Inputs=' DCBusEssentialOn.Output UFDBrightnessWheel.Output F22%sUfdKnobLeft.Output F22%sUfdModeLevel.Output ' % (side, side))
@@ -1375,8 +1459,22 @@ crank = {1: dict(Input0='EngineCrankSwitch.Output', Input1='0.5'), 2: dict(Input
 for k in (1, 2):
     obj(dyn, 'logic_greater', 'Engine%dCrankSelected' % k, anchor, **crank[k])
     obj(dyn, 'logic_invert', 'Engine%dNotRunning' % k, anchor, Input='Engine%dRunning.Output' % k)
+    # (1.0.1, the user 2026-12-19: with an engine shut down by its FADEC the throttle stayed at idle and switching the
+    # APU on started the engine by itself.) The throttle starts its engine only once it has been moved out of cut-off,
+    # as the real one: armed by that move (rising edge), cleared when the engine runs or the throttle goes back to
+    # cut-off; the start then runs on by itself to idle. Cut-off and back: the game's Engine Master binding (the user
+    # tested it 2026-12-19 - a throttle axis alone stops at idle). MOTOR only turns the engine while it is held
+    obj(dyn, 'variable', 'Engine%dThrottleArmed' % k, anchor, Value='0.0')
+    obj(dyn, 'event_value', 'Engine%dThrottleArm' % k, anchor, Input='1.0', Events=' Engine%dThrottleArmed.Set ' % k)
+    obj(dyn, 'event_value', 'Engine%dThrottleDisarm' % k, anchor, Input='0.0', Events=' Engine%dThrottleArmed.Set ' % k)
+    obj(dyn, 'event_edge_rising', 'Engine%dThrottleOutOfCutoff' % k, anchor, Input='ThrustLever%dRun.Output' % k,
+        Events=' Engine%dThrottleArm.Trigger ' % k, Value=1.0, Threshold=0.5)
+    obj(dyn, 'event_edge_falling', 'Engine%dThrottleToCutoff' % k, anchor, Input='ThrustLever%dRun.Output' % k,
+        Events=' Engine%dThrottleDisarm.Trigger ' % k, Value=0.0, Threshold=0.5)
+    obj(dyn, 'event_edge_rising', 'Engine%dStartedDisarm' % k, anchor, Input='Engine%dRunning.Output' % k,
+        Events=' Engine%dThrottleDisarm.Trigger ' % k, Value=1.0, Threshold=0.5)
     obj(dyn, 'logic_and', 'Engine%dThrottleStart' % k, anchor,
-        Inputs=' ThrustLever%dRun.Output Engine%dNotRunning.Output ' % (k, k))
+        Inputs=' ThrustLever%dRun.Output Engine%dNotRunning.Output Engine%dThrottleArmed.Output ' % (k, k, k))
     obj(dyn, 'logic_or', 'Engine%dStartRequest' % k, anchor,
         Inputs=' Engine%dCrankSelected.Output Engine%dThrottleStart.Output ' % (k, k))
     setv(D['Engine%dStarterSetOn' % k], 'Input0', 'Engine%dStartRequest.Output' % k)
@@ -1404,6 +1502,34 @@ dyn.children = [o for o in dyn.children if not FLAP_LEVER.search(o.name)]
 obj(dyn, 'maximum', 'F22FlapsGearDown', D['FlapsMapping'], Inputs=' GearLever.Output F22AltGear.Output ')
 D['FlapsSelector'] = obj(dyn, 'linear_interpolation', 'FlapsSelector', D['FlapsMapping'], Input='F22FlapsGearDown.Output',
                          Map=' (0.0 0.0) (1.0 0.5) ')
+# 1.0.1 (2026-12-17): the Hornet's laws no longer see the flaps - as on the stock F-15E, which runs the same
+# flight_controller_f18 without InputFlaps. With the flaps at HALF / FULL its laws went into their approach mode (the
+# IPACS F/A-18 page: they steer to the trimmed angle of attack, more throttle climbs) and trimmed themselves to 50 %
+# nose up with the gear down (DATA page 2026-12-13: trim -0.49 after the gear went down, 0 after it came up; in game
+# 2026-12-17 the nose rose with every throttle change on the approach, and flew steady once the trim was put back to
+# 0 by hand). The F-22 has no such mode: neutral stick is 1 g in every configuration. The laws stay in AUTO; the
+# take-off / landing flaps are ours: 30 deg trailing edge and the ailerons drooped as much (what HALF gave, FCS page
+# TEF 30 / AIL 30), with the gear down below 240 kt, gone by 250 kt (HALF's limit: "above 250 kts they stay up"). The
+# controller's own AUTO flaps stay when they are larger; the leading edge stays its own (AUTO, by angle of attack).
+fc = D['FlightController']
+fc.children = [c for c in fc.children if c.name != 'InputFlaps']
+GEAR_FLAP = math.radians(30.0)
+GEAR_FLAP_KCAS = (240.0, 250.0)
+obj(dyn, 'linear_interpolation', 'F22GearFlapSpeed', D['FlapsMapping'], Input='AirDataComputer.OutputCalibratedAirspeed',
+    Map=' (%.2f 1.0) (%.2f 0.0) ' % tuple(k * 0.514444 for k in GEAR_FLAP_KCAS))
+obj(dyn, 'product', 'F22GearFlap', D['FlapsMapping'],
+    Inputs=' F22FlapsGearDown.Output F22GearFlapSpeed.Output %.4f ' % GEAR_FLAP)
+for side in ('Left', 'Right'):
+    obj(dyn, 'maximum', 'F22Flap' + side, D['FlapsMapping'], Inputs=' FlightController.Output%sFlap F22GearFlap.Output ' % side)
+    # the controller droops the ailerons by its own flap (AileronDroop 1.0): ours adds the rest of the gear flap
+    obj(dyn, 'mixlinear', 'F22FlapDroopExtra' + side, D['FlapsMapping'], Input0='F22Flap%s.Output' % side,
+        Input1='FlightController.Output%sFlap' % side, Weight0=1.0, Weight1=-1.0)
+    obj(dyn, 'mixlinear', 'F22Aileron' + side, D['FlapsMapping'], Input0='%sAileronEnabled.Output' % side,
+        Input1='F22FlapDroopExtra%s.Output' % side, Weight0=1.0, Weight1=1.0)
+    assert D['Servo%sFlap' % side].get('Input').strip() == 'FlightController.Output%sFlap' % side
+    assert D['Servo%sAileron' % side].get('Input').strip() == '%sAileronEnabled.Output' % side
+    setv(D['Servo%sFlap' % side], 'Input', 'F22Flap%s.Output' % side)
+    setv(D['Servo%sAileron' % side], 'Input', 'F22Aileron%s.Output' % side)
 # Pitch trim: none - 0 always (2026-11-15). The F-22 has no takeoff trim (its flight control system works the
 # stabilators at rotation) and needs no trimming in flight: neutral stick is 1 g. History: the Hornet's CHK TRIM wants
 # 40-60 % nose up before takeoff, so the mod sent its T/O TRIM message on the ground (SenderF22AutoTakeoffTrim) - at
@@ -1871,8 +1997,14 @@ obj(dyn, 'event_edge_rising', 'F22ApuDropped', D['APUN1'], Input='F22ApuCannotRu
 obj(dyn, 'logic_invert', 'F22ApuNotOff', D['APUN1'], Input='F22ApuOffPos.Output')
 obj(dyn, 'product', 'F22ApuDemand', D['APUN1'], Inputs=' F22ApuRun.Output F22ApuCanRunHeld.Output F22ApuNotOff.Output ')
 setv(D['APUN1'], 'Input', 'F22ApuDemand.Output')
+# spool-up / run-down in APU_SPOOL_S (the donor's 4 s: a real APU of the class takes ~10-20 s; with its sound the
+# start was a squeak, 2026-12-18)
+APU_SPOOL_S = 12.0
+setv(D['APUN1'], 'Speed', '%.4f' % (1.0 / APU_SPOOL_S))
 setv(dyn_node('APUMasterSwitchSetOnResetTimeOnGround'), 'Input', 'F22ApuRun.Output')
 obj(dyn, 'product', 'F22ApuFuelFlow', anchor, Inputs=' APUAvailable.Output 0.02 ')
+import apu_doors_f22
+apu_doors_f22.dynamics(globals(), anchor)      # the APU doors on the upper left fuselage: open while it runs
 add_inputs('FuelFlowTotal', 'F22ApuFuelFlow.Output')
 # standby air data: the air data computer's second channel on the DC essential bus (standby sensors), so the standby
 # airspeed and altitude on the right UFD stay alive on the battery
@@ -2137,11 +2269,125 @@ _aim9_hide = {m['held']: 'GfxF22Msl%dHeldHidden.Output' % m['k'] for m in weapon
 for n in G:
     if n.type == 'rigidbodygraphics' and n.name.endswith('__S'):
         n.children.append(tmd.Node('string8', 'InputHide', _aim9_hide.get(n.name, 'GfxF22CombatHidden.Output')))
-# the pilot figure (ac PILOT_MATERIAL): drawn from outside and the aircraft's other cameras, not in the pilot's own
-# view - as the F/A-18's (graphics_human with ShowInside)
-if 'Pilot' in parts:
-    g('rigidbodygraphics', 'Pilot', GeometryList=' Pilot ', **body('Fuselage'),
-      ShowInside=('uint32', ' %s ' % ' '.join(c for c in cams if c != 'CameraPilot')))  # (as the display caps)
+# The pilot (1.0.1, the user's 2026-12-17: the DCS mod's figure - nearly flat normal map, few faces - read as
+# plasticine): the game's own, as the F-15E and the MB-339 have him (objects/pilot_jet_2, named in f22.tmc - in every
+# player's install, nothing of it in the package). The F-15E's front-seat figure (graphics_human: the mesh's bind bones
+# and his pose) read from the player's own F-15E, as the F/A-18 donor is read, moved into the F-22's seat - his eye on
+# CameraPilot's - and his hands and feet set on the F-22's controls: the right on the side stick's grip, the left on
+# the throttles, the feet on the pedals, each moving with its control's transform; the game bends elbows and knees to
+# them (the pose's forearm and calf bones of Type 1, as in the F-15E). Drawn outside the pilot's own view.
+PILOT_EYE_F15E = (6.75, 0.0, 0.60)              # f15e.tmd CameraPilot
+# (then 10 cm forward, 3 cm down - the DCS figure sat there, its helmet centre at x 7.19 against this one's ~7.08: from
+# the eye alone his shoulders were 0.50 m from the stick's grip, his arm 0.49 m long - straight, in game 2026-12-17)
+PILOT_SEAT_TRIM = (0.10, 0.0, -0.03)
+# wrist / ankle (the hand and foot bones) on the F-22's controls (their parts' extents in the export pose): the grip of
+# the side stick x 7.40-7.56, y -0.39..-0.30, z 0.68-0.86; the two throttles x 7.38-7.45, y 0.27-0.44, z 0.59-0.76; the
+# pedals x 7.87-8.02, z 0.40-0.59
+# (the right: 8 cm aft, 2 cm down from the first try - the hand reached past the grip, in game 2026-12-17)
+PILOT_TARGETS = {'Pilot_V1_Bip01 R Hand': ((7.32, -0.345, 0.745), 'A_100319_100318_A10074_R1'),
+                 'Pilot_V1_Bip01 L Hand': ((7.34, 0.360, 0.690), 'A_100369_100368_A10767_R1'),
+                 'Pilot_V1_Bip01 R Foot': ((7.83, -0.130, 0.550), 'A_100088_A10500_T0'),
+                 'Pilot_V1_Bip01 L Foot': ((7.83, 0.130, 0.550), 'A_100090_A10500_T0')}
+
+
+PILOT_ELBOW = (-0.35, 0.45, -1.0)              # the elbow's side (left arm; the right mirrored): down, out, a bit aft
+_norm3 = lambda v: math.sqrt(sum(x * x for x in v))
+_unit = lambda v: [x / _norm3(v) for x in v]
+_cross3 = lambda a, b: [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def stock_pilot():
+    path = os.path.join(os.path.dirname(DONOR), 'f15e', 'f15e.tmd')
+    if not os.path.isfile(path):
+        print('pilot: no F-15E in this install (%s) - no pilot figure' % path)
+        return None
+    human = next((n for n in tmd.load(path).walk() if n.type == 'graphics_human'), None)
+    if human is None:
+        print('pilot: the F-15E has no graphics_human - no pilot figure')
+        return None
+    human = human.clone()
+    human.name = 'PilotGraphics'
+    human.set('ShowInside', ' %s ' % ' '.join(c for c in cams if c != 'CameraPilot'), 'uint32')
+    vec = lambda s_: [float(x) for x in s_.split()]
+    shift = [e - f + t for e, f, t in zip(EYE, PILOT_EYE_F15E, PILOT_SEAT_TRIM)]
+    pose = human.find('Pose')
+    bones = [b for b in pose.children if b.type == 'bone']
+    name_of = [b.get('Name') for b in bones]
+    parent = [int(b.get('Parent')) if b.get('Parent') is not None else None for b in bones]
+    for b in bones:
+        b.set('R0', ' %s ' % fmt([v + d for v, d in zip(vec(b.get('R0')), shift)]), 'tmvector3d')
+    def under(k):
+        sub, changed = {k}, True
+        while changed:                                       # the bone and everything under it
+            changed = False
+            for i, p in enumerate(parent):
+                if p in sub and i not in sub:
+                    sub.add(i)
+                    changed = True
+        return sub
+
+    def turn(k, a, b):
+        """Turn bone k with all under it about its own joint, its direction a onto b (rigid: the skin's frames and the
+        children's places turn with it)."""
+        a, b = _unit(a), _unit(b)
+        ax = _cross3(a, b)
+        sn, cs = _norm3(ax), sum(x * y for x, y in zip(a, b))
+        if sn < 1e-9:
+            return
+        ax = [x / sn for x in ax]
+        rot = lambda v: [v[i] * cs + _cross3(ax, v)[i] * sn + ax[i] * sum(x * y for x, y in zip(ax, v)) * (1 - cs)
+                         for i in range(3)]
+        piv = vec(bones[k].get('R0'))
+        for i in under(k):
+            r = vec(bones[i].get('R0'))
+            bones[i].set('R0', ' %s ' % fmt([p + d for p, d in zip(piv, rot([x - y for x, y in zip(r, piv)]))]),
+                         'tmvector3d')
+            for ax_name in ('X0', 'Y0', 'Z0'):
+                bones[i].set(ax_name, ' %s ' % fmt(rot(vec(bones[i].get(ax_name)))), 'tmvector3d')
+
+    # the arms (in game 2026-12-17: only the hands moved, the elbows kept the F-15E's reach to a centre stick and the
+    # game's bend from there twisted them): the whole arm set - a two-bone reach from the shoulder to the control, the
+    # elbow down and back beside the body (PILOT_ELBOW), as a pilot's forearm lies along the console to a side stick
+    for side, hand in (('R', 'Pilot_V1_Bip01 R Hand'), ('L', 'Pilot_V1_Bip01 L Hand')):
+        ku, kf, kh = (name_of.index('Pilot_V1_Bip01 %s %s' % (side, n)) for n in ('UpperArm', 'Forearm', 'Hand'))
+        S, E, W = (vec(bones[i].get('R0')) for i in (ku, kf, kh))
+        T = PILOT_TARGETS[hand][0]
+        la, lb = _norm3([e - s_ for e, s_ in zip(E, S)]), _norm3([w - e for w, e in zip(W, E)])
+        d = [t - s_ for t, s_ in zip(T, S)]
+        dl = min(_norm3(d), (la + lb) * 0.999)
+        dn = _unit(d)
+        pole = [PILOT_ELBOW[0], PILOT_ELBOW[1] * (1 if side == 'L' else -1), PILOT_ELBOW[2]]
+        pp = _unit([p - dn[i] * sum(x * y for x, y in zip(pole, dn)) for i, p in enumerate(pole)])
+        ca = (la * la + dl * dl - lb * lb) / (2 * la * dl)
+        e_new = [S[i] + la * (dn[i] * ca + pp[i] * math.sqrt(max(0.0, 1 - ca * ca))) for i in range(3)]
+        turn(ku, [e - s_ for e, s_ in zip(E, S)], [e - s_ for e, s_ in zip(e_new, S)])
+        E2, W2 = vec(bones[kf].get('R0')), vec(bones[kh].get('R0'))
+        turn(kf, [w - e for w, e in zip(W2, E2)], [t - e for t, e in zip(T, E2)])
+    moved = set()
+    for nm, (target, xform) in PILOT_TARGETS.items():
+        k = name_of.index(nm)
+        r = vec(bones[k].get('R0'))
+        dt = [t - v for t, v in zip(target, r)]          # (the hands: a few mm left after the reach; the feet: moved)
+        sub = under(k)
+        for i in sub:
+            bones[i].set('R0', ' %s ' % fmt([v + d for v, d in zip(vec(bones[i].get('R0')), dt)]), 'tmvector3d')
+        assert bones[k].get('InputTransform') is not None, nm
+        bones[k].set('InputTransform', xform + '.Output')
+        moved |= sub
+    for b in bones:                                          # any other control the F-15E tied a bone to
+        it = b.get('InputTransform')
+        assert it is None or name_of[bones.index(b)] in PILOT_TARGETS, (b.get('Name'), it)
+    print('pilot: the F-15E figure (%d bones) in the seat, moved %s; hands and feet on the stick, throttles, pedals'
+          % (len(bones), fmt(shift)))
+    return human
+
+
+_pilot = stock_pilot()
+if _pilot is not None:
+    # not in the aircraft while the cold start's crew works (ground_f22 F22PilotAway): in it from GRND DONE
+    g('graphics_input', 'GfxF22PilotAway', InputID=('uint32', published('F22PilotAway')))
+    _pilot.set('InputHide', 'GfxF22PilotAway.Output', 'string8')
+    G.append(_pilot)
 
 # ---------------------------------------------------------------------------------------------- exterior lights
 # Switches of the F/A-18 (left console): position lights (Controls.Lighting.Navigation, brightness knob), formation
@@ -2155,6 +2401,9 @@ g('graphics_input', 'GfxFormationLight', InputID=('uint32', published('Formation
 g('graphics_input', 'GfxLandingLight', InputID=('uint32', published('LandingLight')))
 g('graphics_input', 'GfxTaxiLight', InputID=('uint32', published('F22TaxiLight')))
 g('graphics_input', 'GfxLightTime', InputID=('uint32', published('UniversalTime')))
+import gload_f22
+gload_f22.graphics(globals())          # the darkening shells round the eye, pilot's camera only (after GfxLightTime: its pulses)
+apu_doors_f22.graphics(globals())      # the APU doors, their actuators
 g('graphics_product', 'FormationLightScaled', Input0='GfxFormationLight.Output', Input1='0.08')
 # navigation lights: five positions of the NAV knob (DCS arg 715 has 5 detents; the mod drew no lights from it):
 # OFF / DIM / MED / BRT / FLASH, from the F/A-18 position-light knob (0..1, 21 steps) - steady brightness levels and
@@ -2578,13 +2827,14 @@ obj(dyn, 'clamp_cyclic', 'F22PullUpPhase', anchor, Input='F22PullUpTime.Output',
 obj(dyn, 'logic_greater', 'F22PullUpGate', anchor, Input0='0.8', Input1='F22PullUpPhase.Output')
 obj(dyn, 'logic_and', 'F22VoicePullUp', anchor, Inputs=' F22PullUp.Output F22PullUpGate.Output F22VoiceOn.Output ')
 
-def voice(name, src, wav, volume, pitch='1.0'):
-    """Cockpit voice as in the stock aircraft: fires on the rising edge of src, spoken at the pilot's head."""
+def voice(name, src, wav, volume, pitch='1.0', level='F22VoiceLevel'):
+    """Cockpit voice as in the stock aircraft: fires on the rising edge of src, spoken at the pilot's head; level the
+    sound input it is scaled by (the VOX knob through the ACP and intercom power; comm_f22's crew chief: the knob only)."""
     if not failures_f22._have_sound(wav[:-4]):       # a release without the voices (make_release.py): no sound object
         return
     obj(snd, 'soundinput', name, InputID=('uint32', src))
     obj(snd, 'soundmultiply', name + 'Volume0', Input0=name + '.Output', Input1='%g' % volume)
-    obj(snd, 'soundmultiply', name + 'Volume', Input0=name + 'Volume0.Output', Input1='F22VoiceLevel.Output')
+    obj(snd, 'soundmultiply', name + 'Volume', Input0=name + 'Volume0.Output', Input1=level + '.Output')
     obj(snd, 'soundsingle', name + 'Sound', PositionID=('uint32', 'Fuselage.R'), OrientationID=('uint32', 'Fuselage.Q'), VelocityID=('uint32', 'Fuselage.V'),
         InputTrigger=name + '.Output', InputVolume=name + 'Volume.Output', InputPitch=pitch, SoundFile=wav, Threshold=0.9, Direction=('uint32', '1'),
         R0=('tmvector3d', ' 7.15 0.0 1.35 '), Radius=0.5, Range=('float64', '4.0'), External=('bool', 'false'))
@@ -2627,7 +2877,6 @@ for key, wav in (('Outer', 'marker_outer'), ('Middle', 'marker_middle'), ('Inner
     obj(snd, 'soundmultiply', 'F22Marker%sVolume0' % key, Input0='F22Marker%sIn.Output' % key, Input1='0.5')
     obj(snd, 'soundmultiply', 'F22Marker%sVolume' % key, Input0='F22Marker%sVolume0.Output' % key, Input1='F22VoiceLevel.Output')
     cockpit_loop('F22Marker%sSound' % key, 'F22Marker%sVolume.Output' % key, '1.0', wav + '.wav')
-# Air along the canopy, as the Concorde's wind loop but for a strong pressurised canopy: a quiet hiss by calibrated airspeed, so quieter high up at the same Mach, no whistle.
 # Buffet near the limits: low rumble from angle of attack and g, fading out at low speed. Levels are in the configs, to be set by ear
 obj(dyn, 'output', 'F22SoundCas', out_anchor, Input='AirDataComputer.OutputCalibratedAirspeed')
 obj(dyn, 'linear_interpolation', 'F22BuffetAoa', anchor, Input='PitotTube.AngleOfAttack', Map=' (0.26 0.0) (0.44 0.5) (0.70 1.0) ')
@@ -2635,14 +2884,27 @@ obj(dyn, 'linear_interpolation', 'F22BuffetLoad', anchor, Input='Accelerometer.A
 obj(dyn, 'maximum', 'F22BuffetAny', anchor, Inputs=' F22BuffetAoa.Output F22BuffetLoad.Output ')
 obj(dyn, 'linear_interpolation', 'F22BuffetSpeed', anchor, Input='AirDataComputer.OutputCalibratedAirspeed', Map=' (30.0 0.0) (80.0 1.0) ')
 obj(dyn, 'product', 'F22Buffet', anchor, Inputs=' F22BuffetAny.Output F22BuffetSpeed.Output ')
-obj(snd, 'soundinput', 'F22FlowCas', InputID=('uint32', 'F22SoundCas.Output'))
-obj(snd, 'soundmapping', 'F22FlowVolume', Input='F22FlowCas.Output', Map=' (0.0 0.0) (40.0 0.0024) (100.0 0.01) (200.0 0.024) (350.0 0.042) (600.0 0.054) ')    # 0.3 x the first try: at 300-500 kt it was as loud as the engines; x 0.4 again 2026-11-21 (wind covered the engines in the cockpit, 2-3 x quieter)
-obj(snd, 'soundmapping', 'F22FlowPitch', Input='F22FlowCas.Output', Map=' (0.0 0.7) (100.0 0.8) (300.0 1.1) (600.0 1.3) ')
-cockpit_loop('F22FlowSound', 'F22FlowVolume.Output', 'F22FlowPitch.Output', 'flow_noise.wav')
+# the speed brake's turbulence (the user 2026-12-19): the split flaperons, ailerons and rudders shed a turbulent wake onto
+# the tail - a low rumble, a light shake (shake_f22). Strength = the brake out x the dynamic pressure's
+# share (q ~ v^2, full at ~500 kt; the raw probe, as the other airflow effects). How it sounds in an F-22 is not
+# published: a plausible estimate, levels by ear over a recording
+AIRBRAKE_Q = ' (50.0 0.0) (100.0 0.15) (150.0 0.33) (200.0 0.59) (257.0 1.0) '     # m/s -> share
+AIRBRAKE_RUMBLE = 0.35        # the low rumble (buffet.wav) at full strength, against the stall buffet's 0.6
+obj(dyn, 'linear_interpolation', 'F22AirBrakeQ', anchor, Input='AirspeedIndicator.IndicatedAirspeed', Map=AIRBRAKE_Q)
+obj(dyn, 'product', 'F22AirBrakeBuffet', anchor, Inputs=' ServoAirBrake.Output F22AirBrakeQ.Output ')
+# (no air hiss: the flow noise loop - air along the canopy by airspeed, flow_noise.wav - was dropped 2026-12-19, the
+# user: it sounded as unpleasant white noise, the cockpit better without it; with it the air brake's louder air)
+# (the cockpit's noise fades deep in the grey, gload_f22 F22GHear)
+obj(snd, 'soundinput', 'F22GHearIn', InputID=('uint32', published('F22GHear')))
+obj(snd, 'soundinput', 'F22AirBrakeIn', InputID=('uint32', published('F22AirBrakeBuffet')))
 obj(snd, 'soundinput', 'F22BuffetIn', InputID=('uint32', published('F22Buffet')))
-obj(snd, 'soundmultiply', 'F22BuffetVolume', Input0='F22BuffetIn.Output', Input1='0.6')
+obj(snd, 'soundmultiply', 'F22BuffetVolume0', Input0='F22BuffetIn.Output', Input1='0.6')
+obj(snd, 'soundmultiply', 'F22BuffetVolume', Input0='F22BuffetVolume0.Output', Input1='F22GHearIn.Output')
 # pitch 2.5: the file's 22-90 Hz could not be heard in the first test (small speakers do not reach that low, not confirmed), now about 55-225 Hz
 cockpit_loop('F22BuffetSound', 'F22BuffetVolume.Output', '2.5', 'buffet.wav')
+obj(snd, 'soundmultiply', 'F22AirBrakeRumble0', Input0='F22AirBrakeIn.Output', Input1='%g' % AIRBRAKE_RUMBLE)
+obj(snd, 'soundmultiply', 'F22AirBrakeRumble', Input0='F22AirBrakeRumble0.Output', Input1='F22GHearIn.Output')
+cockpit_loop('F22AirBrakeRumbleSound', 'F22AirBrakeRumble.Output', '2.2', 'buffet.wav')     # (a little lower than the stall's)
 # g-load sounds (1.0 stage 5, make_gload_sounds.py; the levels in gload_mix_f22.py, against the cockpit): breathing in the
 # mask from ~2.5 g, quicker from ~5 g; the anti-g suit filling as a pull starts (over 2 g) and venting as g falls; the
 # cockpit rattling in buffet, light from its onset, dense and deep over it
@@ -2651,6 +2913,10 @@ obj(dyn, 'linear', 'F22GLoadRaw', anchor, Input='Accelerometer.Acceleration', Sc
 # smoothed first: the buffet shake (shake_f22) puts 0.1-0.5 g at 5-14 Hz on the accelerometer - unsmoothed, its rate
 # would hiss the suit through every buffet
 obj(dyn, 'first_order_low_pass', 'F22GLoad', anchor, Input='F22GLoadRaw.Output', TimeConstant=float(GM.G_SMOOTH_S))
+# vision under g, G-LOC and redout (gload_f22.py, 2026-12-17): the pilot's stick and pedals (F22PilotPitch / Roll / Yaw)
+# let go while he is out - the Auto-GCAS blend and the rudder below read them
+import gload_f22
+gload_f22.dynamics(globals(), anchor)
 # the anti-g valve (ATAGS): suit pressure set by g over GSUIT_FROM_G (in g units), the valve regulating it with a dead
 # band - air flows only while the pressure is more than SUIT_DEADBAND off its g, filling / venting at SUIT_FILL_K a
 # second. So a steady pull holds the suit full and silent, small g changes make no air, a reversal vents a little and
@@ -2678,7 +2944,8 @@ for tag, src in (('In', 'F22GRise'), ('Out', 'F22GFall')):
     obj(snd, 'soundmultiply', 'F22GSuit%sVolume' % tag, Input0='F22GSuit%sIn.Output' % tag,
         Input1='%.4f' % GM.volume('gsuit_' + tag.lower()))
     cockpit_loop('F22GSuit%sSound' % tag, 'F22GSuit%sVolume.Output' % tag, '1.0', 'gsuit_%s.wav' % tag.lower())
-obj(snd, 'soundinput', 'F22GLoadIn', InputID=('uint32', published('F22GLoad')))
+obj(snd, 'soundinput', 'F22GLoadIn', InputID=('uint32', published('F22GBreathLoad')))     # (the g, kept up while out: gload_f22)
+obj(snd, 'soundinput', 'F22GBreathBoostIn', InputID=('uint32', published('F22GBreathBoost')))
 # the breath through the mask's microphone in the headset stays heard over the engines: louder with their power (the
 # F-15E loops' smoothed N2 and afterburner, engine_sound_f22) - on afterburner the breath band (0.4-1.5 kHz) of the
 # cockpit rose ~11 dB over mid power and buried it (the user's recording, 2026-12-10)
@@ -2688,12 +2955,36 @@ obj(snd, 'soundmultiply', 'F22BreathGain', Input0='F22BreathGainN2.Output', Inpu
 for name, key in (('mask_breath', 'Breath'), ('mask_breath_fast', 'BreathFast')):
     obj(snd, 'soundmapping', 'F22G%sShare' % key, Input='F22GLoadIn.Output', Map=gmap(GM.BY_G[name]))
     obj(snd, 'soundmultiply', 'F22G%sLevel' % key, Input0='F22G%sShare.Output' % key, Input1='%.4f' % GM.volume(name))
-    obj(snd, 'soundmultiply', 'F22G%sVolume' % key, Input0='F22G%sLevel.Output' % key, Input1='F22BreathGain.Output')
+    obj(snd, 'soundmultiply', 'F22G%sVolume0' % key, Input0='F22G%sLevel.Output' % key, Input1='F22BreathGain.Output')
+    obj(snd, 'soundmultiply', 'F22G%sVolume' % key, Input0='F22G%sVolume0.Output' % key, Input1='F22GBreathBoostIn.Output')
     cockpit_loop('F22G%sSound' % key, 'F22G%sVolume.Output' % key, '1.0', name + '.wav')
+# vision under g (gload_f22, 2026-12-18, the user's idea): the heart (its rate by the vision value: the loop's pitch),
+# the pressure in the ears, the ringing once on waking from a G-LOC (only once converted, failures_f22._have_sound)
+if all(failures_f22._have_sound(n_) for n_ in ('heartbeat', 'ear_pressure', 'ear_ring')):
+    obj(snd, 'soundinput', 'F22GVisionIn', InputID=('uint32', published('F22GVisionOn')))
+    obj(snd, 'soundmapping', 'F22GHeartFade', Input='F22GHearIn.Output', Map=gmap(GM.HEART_FADE))
+    for key_, wav_ in (('Heart', 'heartbeat'), ('Pressure', 'ear_pressure')):
+        obj(snd, 'soundmapping', 'F22G%sShare' % key_, Input='F22GVisionIn.Output', Map=gmap(GM.BY_VISION[wav_]))
+        obj(snd, 'soundmultiply', 'F22G%sVolume0' % key_, Input0='F22G%sShare.Output' % key_, Input1='%.4f' % GM.volume(wav_))
+        # with the cockpit's level: the engines' power as the breath (F22BreathGain); the heart also fades with them
+        obj(snd, 'soundmultiply', 'F22G%sVolume1' % key_, Input0='F22G%sVolume0.Output' % key_, Input1='F22BreathGain.Output')
+        obj(snd, 'soundmultiply', 'F22G%sVolume' % key_, Input0='F22G%sVolume1.Output' % key_,
+            Input1='F22GHeartFade.Output' if key_ == 'Heart' else '1.0')
+    obj(snd, 'soundmapping', 'F22GHeartPitch', Input='F22GVisionIn.Output',
+        Map=gmap([(s_, b_ / GM.HEART_BPM_FILE) for s_, b_ in GM.HEART_BPM]))
+    cockpit_loop('F22GHeartSound', 'F22GHeartVolume.Output', 'F22GHeartPitch.Output', 'heartbeat.wav')
+    cockpit_loop('F22GPressureSound', 'F22GPressureVolume.Output', '1.0', 'ear_pressure.wav')
+    obj(snd, 'soundinput', 'F22GWakeIn', InputID=('uint32', published('F22GWakeRing')))
+    obj(snd, 'soundsingle', 'F22GRingSound', PositionID=('uint32', 'Fuselage.R'), OrientationID=('uint32', 'Fuselage.Q'),
+        VelocityID=('uint32', 'Fuselage.V'), InputTrigger='F22GWakeIn.Output', InputVolume='%.4f' % GM.volume('ear_ring'),
+        InputPitch='1.0', SoundFile='ear_ring.wav', Threshold=0.9, Direction=('uint32', '1'),
+        R0=('tmvector3d', ' 7.15 0.0 1.35 '), Radius=0.5, Range=('float64', '4.0'), External=('bool', 'false'))
+    print('vision under g: heart, ear pressure, ringing')
 obj(snd, 'soundinput', 'F22ShakeBuffetIn', InputID=('uint32', published('F22ShakeBuffet')))     # shake_f22's buffet
 for name, key in (('buffet_light', 'Light'), ('buffet_deep', 'Deep')):     # the buffet's rattle: light from its onset, deep over it
     obj(snd, 'soundmapping', 'F22Buffet%sShare' % key, Input='F22ShakeBuffetIn.Output', Map=gmap(GM.BY_BUFFET[name]))
-    obj(snd, 'soundmultiply', 'F22Buffet%sVolume' % key, Input0='F22Buffet%sShare.Output' % key, Input1='%.4f' % GM.volume(name))
+    obj(snd, 'soundmultiply', 'F22Buffet%sVolume0' % key, Input0='F22Buffet%sShare.Output' % key, Input1='%.4f' % GM.volume(name))
+    obj(snd, 'soundmultiply', 'F22Buffet%sVolume' % key, Input0='F22Buffet%sVolume0.Output' % key, Input1='F22GHearIn.Output')
     cockpit_loop('F22Buffet%sSound' % key, 'F22Buffet%sVolume.Output' % key, '1.0', name + '.wav')
 # engine sound: the stock F-15E's recordings in place of the F/A-18's (engine_sound_f22.py)
 import engine_sound_f22
@@ -2710,8 +3001,8 @@ PI = 3.14159265
 obj(dyn, 'variable', 'F22GcasArmed', anchor, Value='1.0')
 obj(dyn, 'logic_invert', 'F22GcasArmedNot', anchor, Input='F22GcasArmed.Output')
 obj(dyn, 'event_value', 'F22GcasToggle', anchor, Input='F22GcasArmedNot.Output', Events=' F22GcasArmed.Set ')
-obj(dyn, 'linear_interpolation', 'F22GcasPilotPitch', anchor, Input='ElevatorInput.Output', Map=' (-0.5 1.0) (-0.49 0.0) (0.49 0.0) (0.5 1.0) ')
-obj(dyn, 'linear_interpolation', 'F22GcasPilotRoll', anchor, Input='AileronInput.Output', Map=' (-0.5 1.0) (-0.49 0.0) (0.49 0.0) (0.5 1.0) ')
+obj(dyn, 'linear_interpolation', 'F22GcasPilotPitch', anchor, Input='F22PilotPitch.Output', Map=' (-0.5 1.0) (-0.49 0.0) (0.49 0.0) (0.5 1.0) ')
+obj(dyn, 'linear_interpolation', 'F22GcasPilotRoll', anchor, Input='F22PilotRoll.Output', Map=' (-0.5 1.0) (-0.49 0.0) (0.49 0.0) (0.5 1.0) ')
 obj(dyn, 'logic_or', 'F22GcasPilot', anchor, Inputs=' F22GcasPilotPitch.Output F22GcasPilotRoll.Output ')
 obj(dyn, 'logic_invert', 'F22GcasPilotNot', anchor, Input='F22GcasPilot.Output')
 obj(dyn, 'clamp_cyclic', 'F22GcasBank', anchor, Input='PhysicalAttitudeIndicator.BankAngle', Range=('string8', ' %.6f %.6f ' % (-PI, PI)))
@@ -2784,12 +3075,13 @@ obj(dyn, 'linear_interpolation', 'F22GcasPitchCommand', anchor, Input='F22GcasBa
 obj(dyn, 'servoclassic', 'F22GcasBlend', anchor, Input='F22GcasActive.Output', Speed=2.5, P0=0.0, P1=1.0, P2=0.0, P3=0.0, Position=0.0)
 obj(dyn, 'linear', 'F22GcasKeep', anchor, Input='F22GcasBlend.Output', Scaling=-1.0, Offset=1.0)
 for axis, stick, servo, cmd_ in (('Pitch', 'ElevatorInput', 'ServoElevatorStick', 'F22GcasPitchCommand'), ('Roll', 'AileronInput', 'ServoAileronStick', 'F22GcasRollCommand')):
-    obj(dyn, 'product', 'F22Gcas%sPilotKept' % axis, anchor, Inputs=' %s.Output F22GcasKeep.Output ' % stick)
+    obj(dyn, 'product', 'F22Gcas%sPilotKept' % axis, anchor, Inputs=' F22Pilot%s.Output F22GcasKeep.Output ' % axis)
     obj(dyn, 'product', 'F22Gcas%sAuto' % axis, anchor, Inputs=' %s.Output F22GcasBlend.Output ' % cmd_)
     obj(dyn, 'mixlinear', 'F22Stick' + axis, anchor, Input0='F22Gcas%sPilotKept.Output' % axis, Input1='F22Gcas%sAuto.Output' % axis, Weight0=1.0, Weight1=1.0)
     setv(D[servo], 'Input', 'F22Stick%s.Output' % axis)
 setv(D['FlightController'], 'InputElevator', 'F22StickPitch.Output')
 setv(D['FlightController'], 'InputAileron', 'F22StickRoll.Output')
+setv(D['FlightController'], 'InputRudder', 'F22PilotYaw.Output')       # (the pedals let go in a G-LOC, gload_f22)
 # Warnings. OVER G from 9.3 g or -3.3 g held 0.3 s (the laws limit at 9 g and peak a little over it; DIRECT goes to 16 g, the wings break at 13.5 g). AOA: over 40 deg in flight, our choice
 obj(dyn, 'logic_greater', 'F22OverPositive', anchor, Input0='Accelerometer.Acceleration', Input1='%.2f' % (9.3 * 9.81))
 obj(dyn, 'logic_greater', 'F22OverNegative', anchor, Input0='%.2f' % (-3.3 * 9.81), Input1='Accelerometer.Acceleration')
@@ -3149,11 +3441,19 @@ obj(dyn, 'product', 'F22SmsNote5', anchor, Inputs=' F22SmsJettAir.Output F22SmsJ
 obj(dyn, 'product', 'F22SmsNote6', anchor,
     Inputs=' F22SmsJettAir.Output F22SmsJettMarked.Output MasterArmSafeSwitch.Output 6.0 ')
 obj(dyn, 'product', 'F22SmsNote7', anchor, Inputs=' F22SmsModeIs0.Output F22InhbAny.Output 7.0 ')
-obj(dyn, 'sum', 'F22SmsNote', anchor, Inputs=' %s ' % ' '.join('F22SmsNote%d.Output' % k for k in range(1, 8)))
+# (1.0.1, the plan) 8 a plan, the crew there: REARM; 9 a plan, no crew; 10 the crew at it
+obj(dyn, 'product', 'F22SmsLoadOk', anchor, Inputs=' F22SmsModeIs2.Output F22LoadAllowed.Output ')
+obj(dyn, 'product', 'F22SmsPlanIdle', anchor, Inputs=' F22SmsLoadOk.Output F22DraftActive.Output F22LoadNotBusy.Output ')
+obj(dyn, 'product', 'F22SmsNote8', anchor, Inputs=' F22SmsPlanIdle.Output F22GndCrewOn.Output 8.0 ')
+obj(dyn, 'product', 'F22SmsNote9', anchor, Inputs=' F22SmsPlanIdle.Output F22GndCrewOff.Output 9.0 ')
+obj(dyn, 'product', 'F22SmsNote10', anchor, Inputs=' F22SmsModeIs2.Output F22LoadBusy.Output 10.0 ')
+obj(dyn, 'sum', 'F22SmsNote', anchor, Inputs=' %s ' % ' '.join('F22SmsNote%d.Output' % k for k in range(1, 11)))
 # (line 1 amber, line 2 amber, the ready line green); None = blank
 _notes = [('LOAD: GROUND ONLY', None, None), ('SET PARKING BRAKE', None, None), ('JETT: AIRBORNE ONLY', None, None),
           ('SELECT TANK / PYL / BAYS', None, None), ('MASTER ARM SAFE', 'SET ARM, THEN REL', None),
-          (None, None, 'REL TO JETTISON'), ('120 ON TANK PYLON INHB', 'JETT TANK TO USE IT', None)]
+          (None, None, 'REL TO JETTISON'), ('120 ON TANK PYLON INHB', 'JETT TANK TO USE IT', None),
+          ('NEW LOAD SET', 'GO: REARM  CLR: CANCEL', None), ('NO GROUND CREW', 'ICP OTHR > GRND > CALL', None),
+          (None, None, 'CREW LOADING')]
 _n = max(len(t) for n_ in _notes for t in n_ if t)
 _centred = lambda t: ufc_label(' ' * ((_n - len(t)) // 2) + t)      # each line centred in the longest one's field
 for col_, (key_, y_, colour_) in enumerate((('Note', 280, mfd_symbols.AMBER), ('Note2', 235, mfd_symbols.AMBER),
@@ -3382,10 +3682,10 @@ print('FPAS page in %d MFD page switches' % n_perf)
 # CHECKLIST pages: this mod's procedures with its own switches (what the cockpit does, not an F-22 manual - none is
 # public). 13 lines of up to 26 characters, the line's text picked by F22ChecklistIndex
 CHECKLISTS = [
-    ('COLD START', ['BATT .............. ON', 'APU ............ START', 'CANOPY .......... CLOSE', 'CNI / ACP ........... ON',
+    ('COLD START', ['GROUND CREW ...... READY', 'BATT .............. ON', 'APU ............ START', 'CANOPY .......... CLOSE', 'CNI / ACP ........... ON',
                     'MODES DAY / HUD SYM ... UP', 'FADEC ............ NORM', 'THROTTLES ......... IDLE', 'L / R GEN ........... ON',
-                    'BATT LIGHT ........ OUT', 'APU ............... OFF', 'FLCS BIT ....... START', '  40 S, BIT PASS -> STOP',
-                    'LAMP TEST ...... CHECK']),
+                    'BATT LIGHT ........ OUT', 'APU ............... OFF', 'FLCS BIT ....... START', '  40 S, BIT PASS -> STOP']),
+    # (1.0.1: GROUND CREW READY first - the lower MFD's GROUND page; LAMP TEST gave its place, 13 lines at most)
     ('BEFORE TAKEOFF', ['CANOPY ......... CLOSED', 'BIT PASS ...... ON ICAWS', 'MASTER ARM ....... SAFE', 'ALT FLAPS ........ NORM',
                         'FLAPS ...... T/O (AUTO)', 'TRIM ............. AUTO', 'LDG/TAXI LIGHT ..... ON', 'NAV / FORM LIGHTS .. ON',
                         'PARK BRAKE .... RELEASE', 'WEAPON BAYS .... CLOSED', 'ICAWS ........... CLEAR', 'GEAR UP NEEDS AIRBORNE',
@@ -3457,8 +3757,8 @@ obj(dyn, 'logic_greater', 'F22ChkIcawsClear', anchor, Input0='0.5', Input1='F22C
 # per line: a condition (white until done, then green), NOTE (a note or heading, grey), ON (automatic, always green)
 # (FLAPS T/O / LDG: the flaps are automatic, no pilot control - ON since 2026-12-07: with the '>' cursor the line held it)
 CHECKLIST_DONE = [
-    ['BatterySwitchOn', 'F22ChkApuReady', 'F22ChkCanopyShut', 'F22ChkCniAcp', 'F22ChkModes', 'F22ChkFadecNorm', 'F22ChkBothRunning',
-     'F22ChkGens', 'F22ChkBattLightOut', 'F22ChkApuOff', 'F22ChkBitStarted', 'F22BitPass', 'F22ChkLampTested'],
+    ['F22GndCrewOff', 'BatterySwitchOn', 'F22ChkApuReady', 'F22ChkCanopyShut', 'F22ChkCniAcp', 'F22ChkModes', 'F22ChkFadecNorm',
+     'F22ChkBothRunning', 'F22ChkGens', 'F22ChkBattLightOut', 'F22ChkApuOff', 'F22ChkBitStarted', 'F22BitPass'],
     ['F22ChkCanopyShut', 'F22BitPass', 'F22ChkArmSafe', 'F22ChkAltFlapsNorm', 'ON', 'ON', 'F22ChkLdgOrTaxi',
      'F22ChkNavLights', 'F22ChkBrakeOff', 'F22ChkBaysShut', 'F22ChkIcawsClear', 'NOTE', 'NOTE'],
     ['F22ChkSlow', 'AllGearDown', 'AllGearDown', 'ON', 'F22ChkAltFlapsNorm', 'NOTE', 'F22AtActive', 'F22ChkLdgLight',
@@ -3995,6 +4295,11 @@ obj(dyn, 'product', 'F22NozzleCommandPowered', nz, Inputs=' %s F22NozzleActuatio
 nz.set('Input', 'F22NozzleCommandPowered.Output', 'string8')
 failures_f22.after_tvc(globals())          # NOZZLE failure: the command frozen
 breakage_f22.apply(globals())              # wing consoles break at 13.5 g
+# the crew chief on the interphone and the pilot's radio calls (1.0.1, comm_f22 - after
+# breakage_f22.apply: the jettison's events; voices only once converted)
+import comm_f22
+print('comm: %d phrases' % len(comm_f22.dynamics(globals())))
+comm_f22.sounds(globals())
 refuel_f22.dynamics(globals())             # (1.0) ground refuelling: the fuel counters backwards (after the wings' own)
 burner_f22.apply(gfx, dyn, parts)
 # (0.9.2) the stores' light bodies always hang (loads_f22): their mass off the fuselage - the clean aircraft as before
@@ -4055,8 +4360,13 @@ for suffix in ('clean', 'cold', 'flaps', 'gear', 'landing', 'start', 'takeoff'):
                 o.set('Value', '%g' % (1.0 if float(o.get('Value')) < 0.5 else 2.0), 'float64')
         # pitch trim 0 in every state (make_f22 'Pitch trim'): the ground states set none and the Hornet's flight
         # controller started at its takeoff trim, 50 % nose up (2026-11-15, after the trim went to 0 for good)
-        for type_, name, field, value in STATE_EXTRA.get(suffix, []) + [('flight_controller_f18', 'FlightController',
-                                                                         'PitchTrim', 0.0)]:
+        # (1.0.1: the laws never see the flaps - make_f22 'the Hornet's laws no longer see the flaps' - so no state starts
+        # them in their approach mode or with their own flaps out: the F/A-18 landing state set ApproachModeFade 1 and
+        # FlapSequence 40 deg; the gear-down flaps are ours)
+        for type_, name, field, value in STATE_EXTRA.get(suffix, []) + [
+                ('flight_controller_f18', 'FlightController', 'PitchTrim', 0.0),
+                ('flight_controller_f18', 'FlightController', 'ApproachModeFade', 0.0),
+                ('flight_controller_f18', 'FlightController', 'FlapSequence', 0.0)]:
             node = next((o for o in lst_.children if o.name == name), None)
             if node is None:
                 node = tmd.Node(type_, name, leaf=False)

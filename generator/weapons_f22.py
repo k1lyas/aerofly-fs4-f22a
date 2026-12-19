@@ -65,6 +65,17 @@ SPIN_RATE_MAX = 3.0          # rad/s the damper is sized for
 # with Q -6..-9 deg/s). With +1 (aviation signs, the first guess) the damper drove every missile's spin up, doubling
 # every quarter second to 16000 deg/s, and the flight paused
 SPIN_SIGN = -1.0
+# A bay missile dropped unlit (JETT BAYS; the user's recording 2026-12-19: it fell straight down, keeping the
+# aircraft's speed and attitude - a launched missile has no body aerodynamics, see 'Holding its line'). Only a dropped
+# one gets them, as forces: its drag along its axis, and its fins' weathervane - a couple against its angle of attack
+# from its own pitot, stiffness for DROP_VANE_HZ at DROP_Q0 (150 m/s), growing with the dynamic pressure (the yaw is
+# left to the spin damper: the pitot's sideslip sign is not measured). Real numbers: a 152 kg AIM-120 of CdA ~0.015 m2
+# slows ~0.1 g at 300 kt - it falls close under the aircraft and lags slowly, its nose following its path down
+DROP_CDA = 0.015            # m2
+DROP_VANE_HZ = 1.5
+DROP_Q0 = 13800.0           # Pa
+DROP_Q_MAX = 60000.0        # Pa the forces are sized for (~310 m/s at sea level)
+DROP_AOA_MAX = 0.5          # rad, the angle of attack read at most (the pitot folds at 90 deg)
 SPIN_GUARD = 1.5             # x SPIN_RATE_MAX: above it the damper lets go (it must never be what spins a missile up)
 CLIMB_LOW, LOW_GUARD_M = 20.0, 150.0   # m/s it climbs while closer than this to the ground or water (radar altitude)
 STOP_LEAD_S = 0.6            # s of its closing speed with the ground added to STOP_AGL_M (twice the brakes' tau)
@@ -443,6 +454,41 @@ def hold_in_air(o, n, body, c, mass, inertia, length, gone, age, hold='0.0'):
     return dyn
 
 
+def _dropped_aero(o, n, body, c, mass, inertia, length, r):
+    """A missile dropped unlit (see DROP_CDA): drag and the fins' weathervane in pitch, as forces, while it is gone, not
+    launched and not stopped. Its pitot (hold_in_air's n + 'Pitot'): the dynamic pressure, the angle of attack."""
+    vec = lambda v: ('tmvector3d', ' %.4f %.4f %.4f ' % tuple(v))
+    dyn = [o('logic_invert', n + 'NotLaunched', Input=n + 'Launched.Output'),
+           o('logic_and', n + 'Dropped', Inputs=' %sGone.Output %sNotLaunched.Output %sFlying.Output ' % (n, n, n)),
+           o('mixlinear', n + 'QRaw', Input0=n + 'Pitot.TotalPressure', Input1=n + 'Pitot.StaticPressure',
+             Weight0=1.0, Weight1=-1.0),
+           o('clamp', n + 'Q', Input=n + 'QRaw.Output', Range=' 0.0 %.1f ' % DROP_Q_MAX)]
+    # drag: q x CdA x the light body's ratio, back along its axis at the centre of gravity
+    dmax = DROP_Q_MAX * DROP_CDA * r
+    dyn += [o('product', n + 'DropDrag', Inputs=' %sQ.Output %sDropped.Output %.10f ' % (n, n, 1.0 / DROP_Q_MAX)),
+            o('force', n + 'DropDragF', Body=body, R0=vec(c), X0=vec((-1.0, 0.0, 0.0)), MaxForce=dmax,
+              Control=n + 'DropDrag.Output')]
+    # weathervane: a couple K(q) x alpha, K = I w^2 at DROP_Q0, as two forces at the spin damper's nose and tail points
+    lx, ly, lz = inertia
+    I = mass * (lx * lx + lz * lz) / 12.0
+    arm = 0.4 * length
+    nose, tail = (c[0] + arm, c[1], c[2]), (c[0] - arm, c[1], c[2])
+    k_per_pa = I * (2 * math.pi * DROP_VANE_HZ) ** 2 / DROP_Q0 / (2.0 * arm)      # N per point per (rad x Pa)
+    f_max = k_per_pa * DROP_Q_MAX * DROP_AOA_MAX
+    dyn += [o('clamp', n + 'DropAoa', Input=n + 'Pitot.AngleOfAttack', Range=' %.2f %.2f ' % (-DROP_AOA_MAX, DROP_AOA_MAX)),
+            o('product', n + 'Vane', Inputs=' %sQ.Output %sDropAoa.Output %sDropped.Output %.10f '
+              % (n, n, n, k_per_pa / f_max)),
+            o('maximum', n + 'VanePos', Inputs=' %sVane.Output 0.0 ' % n),
+            o('linear', n + 'VaneNegRaw', Input=n + 'Vane.Output', Scaling=-1.0),
+            o('maximum', n + 'VaneNeg', Inputs=' %sVaneNegRaw.Output 0.0 ' % n)]
+    # (angle of attack + = nose above its path (the aircraft's buffet reads it so): push the nose down, the tail up)
+    for at_, k in ((nose, 1.0), (tail, -1.0)):
+        for sgn, sh in ((1.0, 'Pos'), (-1.0, 'Neg')):
+            dyn.append(o('force', n + 'Vane%s%s' % ('A' if k > 0 else 'B', sh), Body=body, R0=vec(at_),
+                         X0=vec((0.0, 0.0, -k * sgn)), MaxForce=f_max, Control=n + 'Vane%s.Output' % sh))
+    return dyn
+
+
 def addon(obj, holder):
     """The missiles' part of the stores add-on (stores/system.tmd, loads_f22): light bodies, their station tanks with
     the rest of the mass; returns (dynamics, graphics, sounds)."""
@@ -496,6 +542,8 @@ def addon(obj, holder):
         # Auto-GCAS reads them): up = (sin P, cos P sin B, cos P cos B), each component a pair of forces (+ / -)
         dyn += hold_in_air(o, n, body, c, kd['mass'] * r, kd['inertia'], L, n + 'Gone.Output', n + 'Age.Output',
                            n + 'Hold.Output')
+        if not m.get('ext'):
+            dyn += _dropped_aero(o, n, body, c, kd['mass'] * r, kd['inertia'], L, r)
         # hidden once stopped: the missile and its plume
         hide_ins = ' %sNotGone.Output %sStopped.Output ' % (n, n)
         dyn.append(o('logic_or', n + 'FreeHidden', Inputs=hide_ins))

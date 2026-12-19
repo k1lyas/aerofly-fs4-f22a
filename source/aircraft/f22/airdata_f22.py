@@ -16,13 +16,15 @@ afterburner pulses on and off with the speed floating"). The game's jet_engine h
 thrust steps at the dry / afterburner boundary (0.8): a command loop cannot settle between. The top speeds are the
 drag's again (make_f22 WAVE_ALT, refitted the same day to ~800 real KCAS from the DATA page videos).
 """
-import math
+import math, re
 
 KT = 0.514444
 # flight control schedules tuned against the game's airspeed: left on it
 FCS_KEEP = {'F22DirectNozzleGain', 'F22DirectTailGain', 'F22PitchQGainSpeed', 'F22RudderQGain', 'VectorFromTailKept',
             'VectorGroundSpeedFade', 'VectorSpeedFade'}
 GAME_CAS = ('AirDataComputer.OutputCalibratedAirspeed', 'AirspeedIndicator.IndicatedAirspeed')
+# outputs whose name starts with a GAME_CAS name: swapped first, to our own
+GAME_CAS_DERIVED = {'AirDataComputer.OutputCalibratedAirspeedTrend': 'F22CasTrend.Output'}
 G = 1.4
 
 
@@ -55,15 +57,24 @@ def apply(ns):
     speeds = [float(v) for v in range(0, 60, 2)] + [float(v) for v in range(60, 700, 10)]   # m/s
     o('linear_interpolation', 'F22Cas', Input='F22AdcQc.Output',
       Map=_map([(qc_of_cas(v), v) for v in speeds], '%.1f', '%.2f'))
+    # the airspeed trend (HUD / flight info): the game's own since 4.10.1.1 is AirDataComputer.OutputCalibratedAirspeed
+    # Trend - the plain swap below would turn it into a missing F22Cas.OutputTrend (STOP); before the update the
+    # F/A-18 differentiated its indicated airspeed, the same as this
+    o('differentiator', 'F22CasTrend', Input='F22Cas.Output')
     n = 0
     for node in dyn.children:
-        if node.name in FCS_KEEP or node.name.startswith('F22Adc') or node.name == 'F22Cas':
+        if node.name in FCS_KEEP or node.name.startswith('F22Adc') or node.name.startswith('F22Cas'):
             continue
         for c in node.children:
             if c.leaf and isinstance(c.value, str) and any(s in c.value for s in GAME_CAS):
                 v = c.value
+                for s, t in GAME_CAS_DERIVED.items():
+                    v = v.replace(s, t)
                 for s in GAME_CAS:
                     v = v.replace(s, 'F22Cas.Output')
+                if re.search(r'F22Cas\.Output\w', v):
+                    raise SystemExit('air data: %s.%s = %r names a property F22Cas does not have (new game '
+                                     'airspeed output? add it to GAME_CAS_DERIVED)' % (node.name, c.name, v))
                 c.value = v
                 n += 1
     print('air data: real CAS in %d inputs (flight control schedules kept on the game\'s)' % n)

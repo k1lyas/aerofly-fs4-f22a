@@ -15,7 +15,23 @@ are played as its f15e.tmd plays them, with three changes:
 Each engine keeps the F-15E's own small pitch offset, as two real engines never run at one rpm."""
 
 STOCK_COPIES = {'f15e_jet_00': 'f15e/jet_00.tsb', 'f15e_jet_00_int': 'f15e/jet_00_int.tsb', 'f15e_jet_01_int': 'f15e/jet_01_int.tsb',
-                'f15e_jet_02': 'f15e/jet_02.tsb', 'f15e_jet_afterburn': 'f15e/jet_afterburn.tsb'}
+                'f15e_jet_02': 'f15e/jet_02.tsb', 'f15e_jet_afterburn': 'f15e/jet_afterburn.tsb',
+                # (1.0.1) the APU: neither stock fighter has one - the UH-60's small military gas turbine is the closest
+                'uh60_apu_running': 'uh60/apu_running.tsb'}
+
+# APU (2026-12-18, user's choice: the UH-60's APU from the game): one running loop, its pitch and level following the
+# APU's spool (APUN1, 0..1 in APU_SPOOL_S - make_f22): a rising whine as it starts, the steady tone, falling after OFF.
+# Beside the doors on the upper left fuselage (apu_doors_f22), heard in the cockpit and outside; levels by ear, to be
+# set over an in-game recording.
+APU_POS = (0.9, 1.1, 0.2)
+APU_PITCH = ' (0.0 0.3) (0.2 0.5) (0.6 0.82) (1.0 1.0) '
+APU_LEVEL = ' (0.0 0.0) (0.03 0.12) (0.3 0.55) (0.7 0.85) (1.0 1.0) '
+APU_OUTSIDE = 1.0
+# in the cockpit by the canopy (CanopySequence 0 shut .. 1 open): shut it is muffled (user 2026-12-19: it was not)
+APU_CANOPY = ' (0.0 0.15) (0.3 0.45) (1.0 0.8) '
+# the APU's start blast: its speed when played (~0.3 s into the spin-up: the whine first, user 2026-12-19), level outside;
+# in the cockpit through the canopy as its loop. No light-off for the engines (it sounded odd on them, user 2026-12-19)
+LIGHT_OFF_APU_N1, LIGHT_OFF_APU = 0.025, 0.7
 
 # layer: (file, inside, volume = product of (input, map) factors, pitch map per engine, canopy share of an outside layer)
 TURBINE = ' (0.01 0.0) (0.65 0.7) (0.825 0.65) (1.0 0.6) (1.01 0.3) '
@@ -93,14 +109,42 @@ def apply(ns):
                 vol = c if vol is None else mul(t + 'Vol%dx' % i, vol, c)
             pitch = curve(t + 'Pitch', smooth['n2'], pitches[k - 1])
             if inside:
+                vol = mul(t + 'Heard', vol, 'F22GHearIn.Output')       # (fades deep in the grey: gload_f22 F22GHear)
                 loop(t + 'Sound', vol, pitch, wav, NOZZLE[k], True, FWD, CONE_IN, 500.0)
             else:
                 loop(t + 'Sound', vol, pitch, wav, NOZZLE[k], False, AFT, CONE_OUT, 2000.0)
                 # heard inside with the canopy open (the F-15E / F/A-18 CanopyReducedExternalVolume)
                 cv = mul(t + 'CanopyVolume0', vol, 'CanopyReducedExternalVolume.Output')
-                cv = mul(t + 'CanopyVolume', cv, '%g' % canopy)
+                cv = mul(t + 'CanopyVolume1', cv, '%g' % canopy)
+                cv = mul(t + 'CanopyVolume', cv, 'F22GHearIn.Output')
                 loop(t + 'SoundCanopy', cv, pitch, wav, NOZZLE[k], True, FWD, CONE_IN, 500.0)
                 count += 1
             count += 1
-    print('engine sound: F-15E recordings on both engines (%d loops)' % count)
+    # the APU
+    obj(snd, 'soundinput', 'F22SndApuN1', InputID=('uint32', ns['published']('APUN1')))
+    apu_lv = curve('F22ApuSoundLevel', 'F22SndApuN1', APU_LEVEL)
+    apu_p = curve('F22ApuSoundPitch', 'F22SndApuN1', APU_PITCH)
+    apu_cab = curve('F22ApuCanopyShare', 'CanopySequence', APU_CANOPY)
+    inside = mul('F22ApuSoundIn0', apu_lv, apu_cab)
+    inside = mul('F22ApuSoundIn', inside, 'F22GHearIn.Output')
+    loop('F22ApuSoundInside', inside, apu_p, 'uh60_apu_running', APU_POS, True, FWD, {}, 300.0)
+    outside = mul('F22ApuSoundOut', apu_lv, '%g' % APU_OUTSIDE)
+    loop('F22ApuSoundOutside', outside, apu_p, 'uh60_apu_running', APU_POS, False, FWD, {}, 600.0)
+    # the APU's start blast (make_start_sounds.py): played once as it begins to spool, in the cockpit and outside. Used
+    # once the converter has made the sound (a configs-only build before that must not point at a missing .tsb)
+    import failures_f22
+    if failures_f22._have_sound('light_off_apu'):
+        D['F22LightOffApu'] = obj(dyn, 'logic_greater', 'F22LightOffApu', Input0='APUN1.Output', Input1='%g' % LIGHT_OFF_APU_N1)
+        obj(snd, 'soundinput', 'F22LightOffApuIn', InputID=('uint32', ns['published']('F22LightOffApu')))
+        name = 'F22LightOffApuSound'
+        inside = mul(name + 'Cabin', mul(name + 'Heard', '%g' % LIGHT_OFF_APU, 'F22GHearIn.Output'), 'F22ApuCanopyShare.Output')
+        for tag, ext, vol, rng in (('In', False, inside, 60.0), ('Out', True, '%g' % LIGHT_OFF_APU, 800.0)):
+            obj(snd, 'soundsingle', name + tag, PositionID=('uint32', 'Fuselage.R'), OrientationID=('uint32', 'Fuselage.Q'),
+                VelocityID=('uint32', 'Fuselage.V'), InputTrigger='F22LightOffApuIn.Output', InputVolume=vol,
+                InputPitch='1.0', SoundFile='light_off_apu.wav', Threshold=0.5, Direction=('uint32', '1'), R0=vec(APU_POS),
+                Radius=1.0, Range=('float64', '%.1f' % rng), **{'Internal' if ext else 'External': ('bool', 'false')})
+        lo = 'the APU start blast'
+    else:
+        lo = 'the APU start blast waiting for the converter (./build.sh convert)'
+    print('engine sound: F-15E recordings on both engines (%d loops); the APU: the UH-60\'s; %s' % (count, lo))
     return True

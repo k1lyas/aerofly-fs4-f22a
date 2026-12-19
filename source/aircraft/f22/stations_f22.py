@@ -10,8 +10,9 @@ tank hangs, the user's choice 2026-12-08). The bays (6 AIM-120C + 2 AIM-9X) are 
   hung come full (as 0.9.2).
 - Release: the AIM-120C of the stations go before the bays' (the user's choice 2026-12-09), outer to inner, left and
   right in turn (weapons_f22). Off their LAU-128 rails: forward, the motor lit at once.
-- Jettison (2026-12-10, after the F-16 / F/A-18): EMER JETT (the cockpit button or the Hook key) is guarded - the first
-  press lifts the cap, the next held drops every tank at 2 s and every pylon with all it carries at 5 s, no MASTER ARM.
+- Jettison (2026-12-10, after the F-16 / F/A-18): EMER JETT (the cockpit button or the Hook key), held, drops every
+  tank at 3 s and every pylon with all it carries at 5 s, no MASTER ARM (1.0.1, the user's 2026-12-17: until then a
+  first press 'lifted a cap' - the model has none, the DCS part is the round button pushed in - tanks at 2 s).
   The SMS JETT page (selective jettison): per station TANK or PYL (the pylon with all it carries - its missiles fall unlit) and
   BAYS marked, dropped by REL (or its key) with MASTER ARM to ARM. In the air only. Ripple RIPPLE_S apart (inner stations first, left before right). A console torn off takes its
   stations along.
@@ -40,10 +41,11 @@ PUPPET_SHELL, PUPPET_PYLON = 10.0, 10.0             # the light bodies (loads_f2
 CDA = {'tank': 0.03, 'pylon': 0.04, 'mpylon': 0.05, 'rail': 0.01, 'msl': 0.015}
 RIPPLE = ('LI', 'RI', 'LO', 'RO')                   # the jettison order
 RIPPLE_S = 0.10
-# EMER JETT (the user's design 2026-12-10): the first press lifts the cap; pressed again and held, the tanks go at
-# EMER_TANKS_S, held on the pylons with all they carry at EMER_PYLONS_S; the cap drops by itself EMER_CAP_S after
-# the last release
-EMER_TANKS_S, EMER_PYLONS_S, EMER_CAP_S = 2.0, 5.0, 10.0
+# EMER JETT (the user's design 2026-12-10, 1.0.1 2026-12-17): held, the tanks go at EMER_TANKS_S, the pylons with all
+# they carry at EMER_PYLONS_S (until 1.0.1 a first press only 'lifted a cap', a second one held fired; tanks at 2 s).
+# The model has no cap: the DCS part (argument 711) is the round button left of the EMER JETT plate (32 mm, at
+# JETT_PNT), pushed in 7 mm while held
+EMER_TANKS_S, EMER_PYLONS_S, EMER_CAP_S = 3.0, 5.0, 10.0
 # a station tank's fill, kg/s (loads_f22.FLOW is 10 t/s - a station's 2.4 t in a quarter second; in game 2026-12-09 two
 # station tanks filling on one console at that rate tore the wings off as MAX was loaded): ~2.5 s for a full station
 FILL_FLOW = 1000.0
@@ -51,6 +53,29 @@ FILL_FLOW = 1000.0
 # held 2030 / 2421 kg steady and ran away at ~3 t (2026-12-09)
 CONSOLE_KG = 2000.0
 TANK_LEN = 6.70
+# the crew's rearm (1.0.1, the user 2026-12-19, as DCS: set the load, then confirm - the crew hangs it station by
+# station, the voice at the start and the end): s per station that changes, in REARM_ORDER (comm_f22: the voices)
+REARM_ORDER = ('Bays', 'LI', 'RI', 'LO', 'RO')
+REARM_S = {'Bays': 15.0, 'LI': 10.0, 'RI': 10.0, 'LO': 10.0, 'RO': 10.0}
+# Jettison falls (the user's recording 2026-12-19: outer tanks drifted back and hung at the horizon, pylons and the bays'
+# missiles fell straight down). A ballast for what a piece really carries at the drop (a fuel_tank on the light body)
+# was tried the same day and dropped: the game fills every fuel_tank at the spawn - ~200 kg on a 10 kg body's mount -
+# and the spawn ended in a crash at once.
+# the pylon's own aerodynamics (it had a drag only - no turning, it fell as fast as the aircraft flew): a box of the
+# tank pylon's size (stores_f22.pylon: 2.30 .. -1.37 m, 0.14 m wide) - cross-flow drag all along, the cross-flow lift
+# on its front 40 % (unstable as the tank: it turns broadside and tumbles), its tip drag
+PYLON_X = (2.30, -1.37)
+PYLON_W = 0.14
+PYLON_CDX, PYLON_CDYZ = 0.5, 1.2
+# its aerodynamics scaled to a loaded missile pylon (pylon, two LAU-128, two AIM-120C): a bare pylon's (90 kg) would
+# stop dead broadside as the outer tanks did; what it carries cannot be followed (see above)
+PYLON_AERO_KG = MPYLON + 2 * S.LAU_MASS + 2 * S.MASS['aim120']
+# the tank shell's aerodynamics scaled to a part-full tank (the user's choice 2026-12-19, of: this / two bodies per
+# station, empty and full): as an empty one (146 kg) the outer tanks turned broadside, stopped dead and hung back at
+# the horizon even full. An empty tank now falls a little heavy, a full one slows a little much. While it hangs this
+# changes only the share of the shell's aerodynamics its mount carries (~7 -> ~1 % of the tank's; its drag is the
+# wing's airbrake, its weight the console's station tank)
+TANK_AERO_KG = 1000.0
 
 
 def geometry(st):
@@ -140,16 +165,105 @@ def base(obj, dyn, anchor, label):
         o('event_value', 'F22FitStep' + st, Input='F22FitNext%s.Output' % st,
           Events=' F22Fit%s.Set F22FitMirror%s.Trigger F22LoadCustom.Trigger ' % (st, st))
         o('event_demultiplexer', 'F22LoadStation' + st, InputSelect='F22LoadAllowed.Output',
-          Events=' F22LoadNopEv.Trigger F22FitStep%s.Trigger ' % st)
+          Events=' F22LoadNopEv.Trigger F22DraftEdit%s.Trigger ' % st)        # (1.0.1: the plan, see plan())
     o('logic_invert', 'F22CombatLoadNot', Input='F22CombatLoad.Output')
     o('event_value', 'F22BaysStep', Input='F22CombatLoadNot.Output', Events=' F22CombatLoad.Set F22LoadCustom.Trigger ')
-    o('event_demultiplexer', 'F22LoadBays', InputSelect='F22LoadAllowed.Output', Events=' F22LoadNopEv.Trigger F22BaysStep.Trigger ')
+    o('event_demultiplexer', 'F22LoadBays', InputSelect='F22LoadAllowed.Output', Events=' F22LoadNopEv.Trigger F22DraftEditBays.Trigger ')
+    plan(o, mirror)
     o('multiplexer_text', 'F22LoadText', InputSelect='F22LoadPreset.Output',
       Inputs=' %s ' % ' '.join(label(p[0]) for p in PRESETS + (('CUSTOM',),)))
+    # (1.0.1: the SMS LOAD keys show the plan - the load itself until the first change)
     for st in ST:
-        o('multiplexer_text', 'F22FitText' + st, InputSelect='F22Fit%s.Output' % st,
+        o('multiplexer_text', 'F22FitText' + st, InputSelect='F22DraftShown%s.Output' % st,
           Inputs=' %s ' % ' '.join(label(f) for f in FITS))
-    o('multiplexer_text', 'F22BaysText', InputSelect='F22CombatLoad.Output', Inputs=' %s %s ' % (label('EMPTY'), label('6+2')))
+    o('multiplexer_text', 'F22BaysText', InputSelect='F22DraftShownBays.Output', Inputs=' %s %s ' % (label('EMPTY'), label('6+2')))
+
+
+def plan(o, mirror):
+    """The load plan and the crew's rearm (1.0.1, the user 2026-12-19, as DCS). The SMS LOAD keys and, with the crew
+    there, the presets (GROUND page, ICP: comm_f22 F22LoadAsk) change a plan, not the load: F22Draft<st>, F22DraftBays,
+    F22DraftPreset, active (F22DraftActive) from the first change - until then it follows the load. REARM (F22Rearm:
+    the crew there) hangs it station by station in REARM_ORDER, REARM_S for each that changes (F22LoadBusy), then sets
+    the preset's name; CANCEL (F22DraftCancel) drops it. Shown: F22DraftShown<st> / Bays / Preset (the plan while active,
+    else the load), F22DraftChanged<st> (the plan differs)."""
+    o('variable', 'F22DraftActive', Value='0.0')
+    o('variable', 'F22LoadBusy', Value='0.0')
+    keys = list(ST) + ['Bays']
+    fit = {st: 'F22Fit' + st for st in ST}
+    fit['Bays'] = 'F22CombatLoad'
+    for k in keys:
+        o('variable', 'F22Draft' + k, Value='0.0')
+    o('variable', 'F22DraftPreset', Value='0.0')
+    # begin: the load copied into the plan (a chain: an event re-reads its input for each target), then active
+    chain = ['F22DraftCopy' + k for k in keys] + ['F22DraftCopyPreset', 'F22DraftActiveOn']
+    srcs = ['%s.Output' % fit[k] for k in keys] + ['F22LoadPreset.Output', '1.0']
+    dsts = ['F22Draft%s.Set' % k for k in keys] + ['F22DraftPreset.Set', 'F22DraftActive.Set']
+    for t, s, d, nxt in zip(chain, srcs, dsts, chain[1:] + [None]):
+        o('event_value', t, Input=s, Events=' %s %s' % (d, nxt + '.Trigger ' if nxt else ''))
+    o('event_demultiplexer', 'F22DraftEnsure', InputSelect='F22DraftActive.Output',
+      Events=' %s.Trigger F22LoadNopEv.Trigger ' % chain[0])
+    o('event_value', 'F22DraftCustom', Input='%.1f' % CUSTOM, Events=' F22DraftPreset.Set ')
+    # a station's step (its mirror too with SYM), the bays' toggle
+    for st in ST:
+        o('linear_interpolation', 'F22DraftNext' + st, Input='F22Draft%s.Output' % st,
+          Map=' (0.0 1.0) (1.0 2.0) (2.0 3.0) (3.0 0.0) ')
+        o('event_value', 'F22DraftCopyMirror' + st, Input='F22Draft%s.Output' % st, Events=' F22Draft%s.Set ' % mirror[st])
+        o('event_demultiplexer', 'F22DraftMirror' + st, InputSelect='F22LoadSym.Output',
+          Events=' F22LoadNopEv.Trigger F22DraftCopyMirror%s.Trigger ' % st)
+        o('event_value', 'F22DraftStep' + st, Input='F22DraftNext%s.Output' % st,
+          Events=' F22Draft%s.Set F22DraftMirror%s.Trigger F22DraftCustom.Trigger ' % (st, st))
+        o('event_sequence', 'F22DraftEdit' + st, Events=' F22DraftEnsure.Trigger F22DraftStep%s.Trigger ' % st)
+    o('logic_invert', 'F22DraftBaysNot', Input='F22DraftBays.Output')
+    o('event_value', 'F22DraftBaysStep', Input='F22DraftBaysNot.Output', Events=' F22DraftBays.Set F22DraftCustom.Trigger ')
+    o('event_sequence', 'F22DraftEditBays', Events=' F22DraftEnsure.Trigger F22DraftBaysStep.Trigger ')
+    # a preset into the plan
+    pmap = lambda col: ' %s ' % ' '.join('(%.1f %.1f)' % (k, col(p)) for k, p in enumerate(PRESETS))
+    for i, st in enumerate(ST):
+        o('linear_interpolation', 'F22DraftPresetFit' + st, Input='F22DraftPreset.Output', Map=pmap(lambda p, i=i: p[2][i]))
+    o('linear_interpolation', 'F22DraftPresetBays', Input='F22DraftPreset.Output', Map=pmap(lambda p: p[1]))
+    pchain = ['F22DraftFromPreset' + k for k in keys]
+    for t, k, nxt in zip(pchain, keys, pchain[1:] + [None]):
+        src = 'F22DraftPresetBays.Output' if k == 'Bays' else 'F22DraftPresetFit%s.Output' % k
+        o('event_value', t, Input=src, Events=' F22Draft%s.Set %s' % (k, nxt + '.Trigger ' if nxt else ''))
+    for p in range(len(PRESETS)):
+        o('event_value', 'F22DraftSetPreset%d' % p, Input='%.1f' % p, Events=' F22DraftPreset.Set %s.Trigger ' % pchain[0])
+        o('event_sequence', 'F22DraftEditPreset%d' % p, Events=' F22DraftEnsure.Trigger F22DraftSetPreset%d.Trigger ' % p)
+    # shown and changed
+    for k in keys:
+        o('multiplexer', 'F22DraftShown' + k, InputSelect='F22DraftActive.Output',
+          Inputs=' %s.Output F22Draft%s.Output ' % (fit[k], k))
+        o('logic_equal', 'F22DraftSame' + k, Input0='F22Draft%s.Output' % k, Input1='%s.Output' % fit[k])
+        o('logic_invert', 'F22DraftDiff' + k, Input='F22DraftSame%s.Output' % k)
+        o('product', 'F22DraftChanged' + k, Inputs=' F22DraftDiff%s.Output F22DraftActive.Output ' % k)
+    o('multiplexer', 'F22DraftShownPreset', InputSelect='F22DraftActive.Output',
+      Inputs=' F22LoadPreset.Output F22DraftPreset.Output ')
+    for p in range(len(PRESETS)):
+        o('logic_equal', 'F22DraftIsPreset%d' % p, Input0='F22DraftShownPreset.Output', Input1='%.1f' % p)
+    # CANCEL: the plan dropped (not while the crew is at it)
+    o('logic_invert', 'F22LoadNotBusy', Input='F22LoadBusy.Output')
+    o('event_value', 'F22DraftDrop', Input='0.0', Events=' F22DraftActive.Set ')
+    o('event_demultiplexer', 'F22DraftCancel', InputSelect='F22LoadNotBusy.Output',
+      Events=' F22LoadNopEv.Trigger F22DraftDrop.Trigger ')
+    # REARM: with a plan, the crew there and not already at it - station by station, then the preset's name, the tanks
+    # filled if none hung before (as a preset does), the plan done
+    o('product', 'F22RearmCan', Inputs=' F22DraftActive.Output F22GndCrewOn.Output F22LoadNotBusy.Output ')
+    o('variable', 'F22RearmTanksWereOff', Value='0.0')
+    steps = ['F22RearmStep' + k for k in REARM_ORDER] + ['F22RearmFinish']
+    o('event_value', 'F22RearmGo', Input='1.0',
+      Events=' F22LoadBusy.Set F22RearmNoteTanks.Trigger F22SayLoad.Trigger %s.Trigger ' % steps[0])
+    o('event_value', 'F22RearmNoteTanks', Input='F22LoadTanksOff.Output', Events=' F22RearmTanksWereOff.Set ')
+    o('event_demultiplexer', 'F22Rearm', InputSelect='F22RearmCan.Output', Events=' F22LoadNopEv.Trigger F22RearmGo.Trigger ')
+    for k, step, nxt in zip(REARM_ORDER, steps, steps[1:]):
+        o('event_value', 'F22RearmApply' + k, Input='F22Draft%s.Output' % k, Events=' %s.Set %s.Trigger ' % (fit[k], nxt))
+        o('event_timeout', 'F22RearmWait' + k, Duration=REARM_S[k], Events=' F22RearmApply%s.Trigger ' % k)
+        o('event_demultiplexer', step, InputSelect='F22DraftDiff%s.Output' % k,
+          Events=' %s.Trigger F22RearmWait%s.Trigger ' % (nxt, k))
+    o('event_demultiplexer', 'F22RearmFill', InputSelect='F22RearmTanksWereOff.Output',
+      Events=' F22LoadNopEv.Trigger F22TanksBurntRaw.Reset ')
+    o('event_value', 'F22RearmPreset', Input='F22DraftPreset.Output', Events=' F22LoadPreset.Set ')
+    o('event_value', 'F22RearmDone', Input='0.0', Events=' F22LoadBusy.Set F22DraftActive.Set ')
+    o('event_sequence', 'F22RearmFinish', Events=' F22RearmPreset.Trigger F22RearmFill.Trigger F22RearmDone.Trigger '
+      'F22SayLoadDone.Trigger ')
 
 
 def icp_labels(obj, dyn, anchor):
@@ -182,8 +296,7 @@ def release(ns, joint, o, btn):
     o('event_value', 'F22JettPress', Input=keep, Events=' F22JettReq.Set ')
     keep2 = o('maximum', 'F22JettPylKeep', Inputs=' F22JettPylReq.Output %s ' % armed)
     o('event_value', 'F22JettPylPress', Input=keep2, Events=' F22JettPylReq.Set ')
-    # EMER JETT guarded (2026-12-10): a press with the cap down lifts it; a press with the cap up, held, fires the
-    # stages. Held = between the button's press and release events (an input_button has no output the dynamics can
+    # EMER JETT (2026-12-10; 1.0.1): held, it fires the stages. Held = between the button's press and release events (an input_button has no output the dynamics can
     # read: cockpit_controls' rockers). No MASTER ARM (an emergency), in the air only (F22JettArmed)
     o('variable', 'F22EmerCap', Value='0.0')
     o('variable', 'F22EmerHeld', Value='0.0')
@@ -192,7 +305,7 @@ def release(ns, joint, o, btn):
     o('event_value', 'F22EmerCapDown', Input='0.0', Events=' F22EmerCap.Set ')
     o('event_value', 'F22EmerHeldOn', Input='1.0', Events=' F22EmerHeld.Set ')
     o('event_value', 'F22EmerHeldOff', Input='0.0', Events=' F22EmerHeld.Set ')
-    o('event_value', 'F22EmerPress', Input='F22EmerCap.Output',
+    o('event_value', 'F22EmerPress', Input='1.0',
       Events=' F22EmerHoldOk.Set F22EmerHeldOn.Trigger F22EmerCapUp.Trigger ')
     o('event_value', 'F22EmerRelease', Input='0.0', Events=' F22EmerHoldOk.Set F22EmerHeldOff.Trigger ')
     o('product', 'F22EmerHolding', Inputs=' F22EmerHeld.Output F22EmerHoldOk.Output ')
@@ -207,11 +320,12 @@ def release(ns, joint, o, btn):
       Threshold=0.5)
     o('event_edge_rising', 'F22EmerCapAuto', Input='F22EmerCapIdleFor.Output', Events=' F22EmerCapDown.Trigger ',
       Value=1.0, Threshold=0.5)
-    o('servoclassic', 'F22EmerCapPos', Input='F22EmerCap.Output', Speed=5.0, P1=1.0, Position=0.0)   # the cap (711)
+    # the round button (711) in while held (F22EmerCap: unused since 1.0.1, the 'cap' that was the button)
+    o('servoclassic', 'F22EmerCapPos', Input='F22EmerHeld.Output', Speed=20.0, P1=1.0, Position=0.0)
     btn.set('Events', ' %s F22EmerPress.Trigger ' % btn.get('Events').strip(), 'string8')
     btn.set('EventsRelease', ' %s F22EmerRelease.Trigger ' % (btn.get('EventsRelease') or '').strip(), 'string8')
     # the same from a key (2026-11-25, MDIvey #54): the gliders' tow release Controls.HookRelease - the key is the
-    # button: a press lifts the cap, the next one held fires (the user's wish 2026-12-10)
+    # button: held, it fires (1.0.1)
     o('input_discrete_momentary', 'F22JettKey', Message='Controls.HookRelease', Range=('tmvector2d', ' 0.0 1.0 '),
       EventsUp=' ButtonSoundCenterPanel.Trigger F22EmerPress.Trigger ',
       EventsDown=' ButtonSoundCenterPanel.Trigger F22EmerRelease.Trigger ')
@@ -395,8 +509,9 @@ def addon(obj, holder, missiles):
     eye = ('tmmatrix3d', ' 1.0 0.0 0.0  0.0 1.0 0.0  0.0 0.0 1.0 ')
     o = lambda type_, name, **f: obj(holder, type_, name, **f)
     dyn, gfx = [], []
-    rt = loads_f22.ratio('shell', TANK_EMPTY)         # (the shell's aerodynamics: it falls as the real tank)
+    rt = loads_f22.ratio('shell', TANK_AERO_KG)       # (the shell's aerodynamics: it falls as a part-full tank)
     rp = PUPPET_PYLON / PYLON
+    rpa = PUPPET_PYLON / PYLON_AERO_KG                 # (its aerodynamics: a loaded missile pylon's, see PYLON_AERO_KG)
     # The mounts exactly as the 0.9 tank's (its stiffness scaled to its 10 kg light body from 226 kg, its inertia): the
     # first build scaled them by each piece's own mass, and the pylon's light body, small in inertia, then rang at
     # ~400 rad/s on its mount (0.9 tank: ~100) - the wings tore off at the spawn (in-game 2026-12-09: a spring that fast
@@ -423,9 +538,20 @@ def addon(obj, holder, missiles):
                                  sc(B.TANK_KT, rj), sc(B.TANK_DT, rj), sc(B.TANK_FORCE_MAX, rj), sc(B.TANK_TORQUE_MAX, rj),
                                  B.RACK_MASS)
         dyn += nodes
+        ph = max(2.0 * (pc[2] - g['tank_top']), 0.2)          # its height: the wing's underside to the tank's top
+        px = [pc[0] - 0.35 + PYLON_X[0] - f * (PYLON_X[0] - PYLON_X[1]) for f in (0.0, 0.05, 0.4, 0.95, 1.0)]
+        pw = [0.6, 1.0, 1.0, 1.0, 0.6]
+        pnose = 3                                              # its front 40 %: the first three stations
         dyn += [o('rigidbody', pbody, Mass=PUPPET_PYLON, InertiaLength=vec(MOUNT_INERTIA), R0=vec(pc), B0=eye),
-                o('aerodynamic_drag', 'F22SPylon%sAeroDrag' % st, Body=pbody, X0=vec([1.0, 0.0, 0.0]), R0=vec(pc),
-                  Area=CDA['pylon'] * rp)]
+                o('aerofuselage', 'F22SPylon%sAero' % st, Body=pbody, StationX=farr(px), StationY=farr([y] * 5),
+                  StationZ=farr([pc[2]] * 5), StationWidth=farr([PYLON_W * w for w in pw]),
+                  StationHeight=farr([ph * w for w in pw]), StationShape=('uint32', '[ 0 0 0 0 0 ]'),
+                  Cdx=PYLON_CDX * rpa, Cdy=PYLON_CDYZ * rpa, Cdz=PYLON_CDYZ * rpa, Cly=0.0, Clz=0.0, Cm=0.0),
+                o('aerofuselage', 'F22SPylon%sNoseAero' % st, Body=pbody, StationX=farr(px[:pnose]),
+                  StationY=farr([y] * pnose), StationZ=farr([pc[2]] * pnose),
+                  StationWidth=farr([PYLON_W * w for w in pw[:pnose]]), StationHeight=farr([ph * w for w in pw[:pnose]]),
+                  StationShape=('uint32', '[ 0 0 0 ]'), Cdx=0.0, Cdy=0.0, Cdz=0.0, Cly=B.TANK_NOSE_CL * rpa,
+                  Clz=B.TANK_NOSE_CL * rpa, Cm=0.0)]
         dyn += _apart(o, 'SPylon' + st, pbody, prack)
         dyn += [o('logic_or', 'F22SPylonOff' + st, Inputs=' F22PylonGone%s.Output F22SPylon%sApart.Output F22SepWing%s.Output '
                   % (st, st, side)),

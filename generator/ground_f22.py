@@ -55,11 +55,32 @@ import math
 # ---------------------------------------------------------------------------------------------- the ground at the start
 _NOSE = (5.983, -1.613 - 0.294)            # f22.tmc ContactSpheres (bottoms), make_f22_meta.py
 _MAIN = (-0.462, -1.266 - 0.411)
-SLOPE = (_NOSE[1] - _MAIN[1]) / (_NOSE[0] - _MAIN[0])          # dz / dx, ~ -0.036
+SLOPE_SPHERES = (_NOSE[1] - _MAIN[1]) / (_NOSE[0] - _MAIN[0])  # dz / dx, ~ -0.036 (2 deg nose up)
+# The ground under the aircraft as it rests on its wheels (1.0.1, 2026-12-17). The contact spheres' plane (2 deg nose
+# up) is where the aircraft stands as it is loaded - right for the fixed body (1.0's ramp items) - but it settles on its
+# wheels: the plane through the three wheels' contact points, from the struts and tyres (a test build at Bergen, four
+# weights): each wheel's contact = its hub (f22.tmd wheel R0) - its radius + its tyre's squash (load / K) + the strut -
+# the nose leg's slide (JointNoseGearLower, m), a main leg's trailing link turned up (JointLeft/RightGearLower, rad) x
+# its arm (WHEEL_ARM, the hub 0.596 m aft of the pivot). The geometry stands on that plane at the reference weight
+# (27.9 t, full tanks, clean: slide 3.7 cm, link 3.24 deg, squash 2.7 / 3.3 cm); live, configs turns and lifts all of it
+# by what the struts say now (2.4 cm/m of slope between 21.8 and 38.8 t - 15 cm at 12 m out).
+# (A first try that day took the plane from radar altimeters - the terrain under Bergen's ramp model, tilted 0.8 deg
+# against it: the extinguisher hung, the R-11 sank. The struts' plane matched what was seen.)
+WHEEL_HUB = {'N': (5.983, -1.4125, 0.293564), 'M': (-0.4616, -1.2269, 0.410979)}    # x, hub z, radius
+WHEEL_ARM = 0.596
+REF_STRUT = {'N': 0.037 + 0.027, 'M': WHEEL_ARM * math.sin(math.radians(3.24)) + 0.0329}  # slide/link + squash, m
+_CN = WHEEL_HUB['N'][1] - WHEEL_HUB['N'][2] + REF_STRUT['N']
+_CM = WHEEL_HUB['M'][1] - WHEEL_HUB['M'][2] + REF_STRUT['M']
+# (in game 2026-12-17, 7 airports: near right; the forward items a little high, the aft ones a little low - the nose
+# wheel's contact read high, its tyre squash load / K being an estimate: the live plane's nose lowered by NOSE_TRIM)
+NOSE_TRIM = 0.015
+PLANE_X0, PLANE_Z0 = WHEEL_HUB['M'][0], _CM                       # the main wheels' contact line (the pivot, live)
+PLANE_BASE = WHEEL_HUB['N'][0] - WHEEL_HUB['M'][0]
+SLOPE = (_CN - _CM) / PLANE_BASE                                    # ~ -0.011: 0.6 deg nose up at the reference
 
 
 def ground_z(x):
-    return _MAIN[1] + SLOPE * (x - _MAIN[0])
+    return PLANE_Z0 + SLOPE * (x - PLANE_X0)
 
 
 FIXED_R0 = (0.0, 0.0, ground_z(0.0))       # the fixed body (and its radar altimeter) under the aircraft
@@ -108,7 +129,11 @@ PROBE_CAP_R, PROBE_CAP = 0.022, (0.07, 0.05)   # m: sleeve radius, from 7 cm beh
 # ladder: rails at x, from the foot on the ground (y) to the sill (y, z); the chine (y 0.82 at z 0.35) cleared by 5 cm
 LADDER_X = (6.87, 7.33)                    # (1.0, 2026-12-09: 15 cm forward of 6.72 / 7.18 - the left intake plug, drawn
                                            # straight out of its duct, swept through the rails; hooks on the sill as before)
-LADDER_FOOT_Y, LADDER_TOP = 2.05, (0.72, 0.70)
+LADDER_FOOT_Y, LADDER_TOP = 2.05, (0.645, 0.84)
+# (1.0.1, 2026-12-17: (0.72, 0.70) until then - on the fixed body, which stands as the aircraft is loaded on its contact
+# spheres; the aircraft then settles nose down, its sill ~0.29 m lower at the ladder, so it hooked right in game. On
+# the fuselage the hooks hung 17 cm under the sill. Ray casts at x 6.95-7.25: the side's skin ends at z 0.87, y 0.57
+# (the canopy rail above it): the top 6 cm out from the skin at z 0.84, the hooks over the edge.)
 LADDER_RAIL_R, LADDER_STEP = 0.022, 0.28
 LADDER_AWAY = (0.0, 2.6)                   # laid flat outward, then dragged out to lie beside the power cart (m)
 # wheels at the start (export pose): centre x, y, radius, tyre width
@@ -140,22 +165,36 @@ STAB_HALF = (0.12, 0.07)
 # (z 0.063 at x -5.465, 0.107 at -5.47): a safety pin across it, ring and streamer (reference picture)
 HOOK_PIN = (-5.49, 0.095)                  # x, z of the pin
 # ramp props (x, y, yaw deg)
-EXTINGUISHER_AT = (-6.0, -8.0, 30.0)
+# (1.0.1, 2026-12-17, the user's layout: everything but the extinguisher goes before the taxi, so it may stand close)
+EXTINGUISHER_AT = (8.5, 5.6, 200.0)        # forward of the left intake: the fire guard at the engine start
 TOOLCART_AT = (-2.2, -8.5, 15.0)
 # munitions trailer (as the MHU-110 class on the photos: steel frame, tread-plate decks over the axles, four wheels,
 # tow bar; adapter rails with cradles): left, aft, outside the span, tow bar forward. With the CLEAN load its rails
 # carry the missiles - 2 AIM-120C above, 2 AIM-9X outboard below - loaded, the trailer is empty (2026-11-27)
-TRAILER_AT = (-4.6, 9.0, 0.0)
+TRAILER_AT = (-7.0, 7.8, 30.0)            # (1.0.1) behind the left wing, tow bar forward-outboard
 TRAILER_UP = (0.32, 1.10)                  # upper rails: y, top z (AIM-120C)
 TRAILER_LOW = (0.70, 0.88)                 # lower rails: y, top z (AIM-9X)
 CRADLES = {'aim120': (0.60, 2.70), 'aim9x': (0.80, 2.25)}   # m aft of the nose: clear of the wings and fins
 # the DCS power cart (ac_f22.py): its pose is half way along its drive-in (arg 617 at 0), parked 2.69 m further aft;
 # it stood on a flat ground at z -1.70 (wheels), here sheared onto ground_z and moved out past the wing tip
-CART_SHIFT_X, CART_SHIFT_Y, CART_GROUND = -2.687, 3.45, -1.70
+CART_SHIFT_X, CART_SHIFT_Y, CART_GROUND = -2.687, 0.95, -1.70     # (y 3.45 until 1.0.1: 2.5 m closer to the nose)
 CART_SOCKET = (5.056, 4.927, -0.37)        # where the DCS hose entered the cart (export pose)
 PLUG = (4.95, 0.50, -0.70)                 # the receptacle under the fuselage behind the nose gear bay (skin z -0.697)
 HOSE_R = 0.025
 HOSE_LIFT = 0.05                           # m over the plane (in-game 2026-11-27 the real ramp rose above it out there)
+# (1.0.1, 2026-12-17, the user's choice: the hoses sank 30-70 % into the ramp out at the trucks - the plane of the
+# wheels is right only near them, a ramp's drainage fall of ~1 % lifts the real ground ~9 cm 9 m out. The hoses lie on
+# the plane at the aircraft and rise with the distance out, as a stiff heavy hose lies in easy arcs, not pressed flat)
+# (Then, in game: Sogndal's ramp fell away out there - 12 cm hung a hose in the air. The ramp is off the plane either way,
+# not a slope (the aircraft follows a slope): the lift is a compromise, 3 cm near the wheels up to 6 cm far out.)
+HOSE_LIFT_NEAR, HOSE_LIFT_RATE, HOSE_LIFT_MAX = 0.03, 0.006, 0.06
+
+
+def hose_lift(x, y):
+    """The hoses' height over the plane of the wheels (bottom) by the distance out of the wheels' footprint."""
+    dx = max(0.0, -0.96 - x) if x < 0.0 else max(0.0, x - 6.3)
+    d = math.hypot(dx, max(0.0, abs(y) - 2.0))
+    return min(HOSE_LIFT_MAX, HOSE_LIFT_NEAR + HOSE_LIFT_RATE * d)
 COIL_AT = (5.75, 5.42 + CART_SHIFT_Y)      # the unplugged hose coiled on the cart's top
 # the beacon's dome (a glass material here: it would be canopy glass) and lamp; the DCS hose (replaced)
 CART_SKIP = ('Plastic', '_1.007', 'CART_HOSE')
@@ -180,7 +219,7 @@ AIR_START_M = 1.0
 MATS = {'alu': ('brushed', (0.70, 0.71, 0.73), 2.0, 512), 'blue': ('paint', (0.08, 0.25, 0.60), 0.8, 512),
         'yellow': ('paint', (0.86, 0.66, 0.06), 0.8, 512), 'capyellow': ('plastic', (0.88, 0.70, 0.05), 0.8, 256), 'green': ('paint', (0.64, 0.72, 0.12), 0.8, 512),
         'red': ('fabric', (0.50, 0.05, 0.05), 0.8, 512), 'black': ('fabric', (0.055, 0.055, 0.06), 0.8, 512),
-        'rubber': ('rubber', (0.035, 0.035, 0.035), 0.6, 512), 'hose': ('rubber', (0.20, 0.20, 0.19), 1.0, 512),
+        'rubber': ('rubber', (0.035, 0.035, 0.035), 0.6, 512), 'hose': ('rubber', (0.06, 0.06, 0.06), 1.0, 512),
         'tool': ('powder', (0.055, 0.055, 0.06), 1.0, 512), 'dark': ('paint', (0.20, 0.20, 0.21), 0.6, 512),
         'redpaint': ('paint', (0.60, 0.07, 0.06), 0.5, 512), 'redrubber': ('rubber', (0.50, 0.06, 0.05), 0.4, 512),
         'trailer': ('paint', (0.25, 0.27, 0.21), 1.0, 1024), 'tread': ('tread', (0.27, 0.28, 0.24), 0.6, 512),
@@ -828,12 +867,19 @@ def toolcart():
 # MJ-1C bomb lift truck ("jammer"), two missile stands with the rest of the internal load, the R-11 refueler. All on
 # the fixed body with the props (shown with the ground set), the stand missiles with the trailer's (CLEAN load only:
 # trailer + stands then hold the full internal load, 6 AIM-120C + 2 AIM-9X, waiting to be loaded).
-MJ1_AT = (0.6, 10.7, 200.0)               # left of the aircraft, outside the span, past the trailer's tow bar
-TRAILER2_AT = (-4.6, 11.4, 0.0)           # a second MHU-141 beside the first, its tow bar clear of the MJ-1C
+MJ1_AT = (-0.5, 9.3, 0.0)                  # (1.0.1) left, outboard of the wing tip, the boom forward
+# (2026-12-17 the MJ-1C was tried as a free body on four braked wheels, to stand on the real ramp: it spun and bounced
+# without end - as a free box on spheres had rolled away in 0.9.3. Free bodies are out; all is drawn on the aircraft.)
+TRAILER2_AT = (-7.0, -7.8, -30.0)          # (1.0.1) the second MHU-141 behind the right wing, mirrored
 DECK_MSL_Y = (0.78, 0.50, 0.0, -0.50, -0.78)   # bare AIM-120 on the decks: one between the top rails' posts, two
                                                # each side (cradle pitch 0.28 m; the top missiles' fins pass over)
 DECK_TOP, DECK_CRADLE = 0.77, 0.06        # the tread-plate decks' top, the low cradles' height
-R11_AT = (-2.5, -13.6, 0.0)               # right of the aircraft past the extinguisher and the tool cart
+# the R-11 (1.0.1, the user's layout): cold (engines off: the crew's servicing, a cold refuel) across behind the tail,
+# its left side - reel - toward the aircraft, its cab to the right; hot (an engine running at the call) on the right as
+# before, clear of the intakes and the exhaust. One position latched at the call (ground_f22.configs F22RfHot).
+R11_HOT = (-2.5, -13.6, 0.0)
+R11_COLD = (-12.4, 0.25, -90.0)
+R11_AT = R11_HOT
 
 
 def text_plate(c, out, up, half_w, half_h, mat, v0=0.0, v1=1.0, t=0.002, u0=0.0, u1=1.0):
@@ -1721,32 +1767,43 @@ def r11_stowed():
 # place is not public. The well measured by Blender rays (2026-12-11): outboard of the wheel, x -0.8 .. 0, y -1.8 ..
 # -2.2, ceiling z ~+0.35 (the tyre's outer face y -1.75, the inboard door hangs at y ~-1.15)
 SPR = (-0.35, -1.95, 0.30)                 # the receptacle in the well's ceiling (the nozzle hangs below it)
-RF_HOSE_R = 0.032                          # a 2.5 in refuelling hose
+RF_HOSE_R = 0.042                          # a 2.5 in refuelling hose, ~8.4 cm over its cover (0.032 until 1.0.1)
 WIRE_CLIP = (-0.462, -1.775, -1.266)       # the ground wire's clamp: the right main wheel's axle end, outboard
 WIRE_REEL = (3.55, 1.22, 0.60)             # its reel on the R-11 (local frame), at the pump compartment's front: the wire
                                            # runs on the hose's forward side, clear of the intake plugs laid at x -0.55
 
 
-def _r11_world(p):
-    """A point of the R-11's local frame where it stands (R11_AT, as placed())."""
-    x, y, yaw = R11_AT
+def _r11_world(p, at=R11_HOT):
+    """A point of the R-11's local frame where it stands (at, as placed())."""
+    x, y, yaw = at
     a = math.radians(yaw)
     c, s = math.cos(a), math.sin(a)
     wx = x + c * p[0] - s * p[1]
     return (wx, y + s * p[0] + c * p[1], p[2] + ground_z(wx))
 
 
-def refuel_hose():
+def refuel_hose(cold=False):
     """From the reel down to the ramp, along it in an easy curve to under the receptacle, up to the nozzle locked on
-    it: a single-point nozzle - body, collar and the two handles."""
-    g = lambda x: ground_z(x) + RF_HOSE_R + HOSE_LIFT
-    rx, ry, rz = _r11_world((2.75, 1.0, 0.84 + 0.215))
+    it: a single-point nozzle - body, collar and the two handles. cold: from the truck behind the tail (R11_COLD)."""
+    g = lambda x, y: ground_z(x) + RF_HOSE_R + hose_lift(x, y)
+    rx, ry, rz = _r11_world((2.75, 1.0, 0.84 + 0.215), R11_COLD if cold else R11_HOT)
     px, py, pz = SPR
-    # (on the ramp under the right wing - the stations' tanks hang 0.7 m and more above it - then up into the well 0.2 m
-    # outboard of the tyre, in a sag as a heavy hose hangs from the nozzle)
-    ctrl = [(rx, ry, rz), (rx + 0.10, ry + 0.25, rz - 0.15), (rx + 0.15, ry + 0.55, g(rx) + 0.25), (rx + 0.20, ry + 1.0, g(rx)),
-            (0.30, -9.0, g(0.30)), (0.20, -6.0, g(0.20)), (0.05, -4.0, g(0.05)), (-0.15, -2.9, g(-0.15)),
-            (px + 0.05, py - 0.45, g(px) + 0.04), (px + 0.03, py - 0.15, g(px) + 0.35), (px + 0.01, py - 0.04, -0.60),
+    if cold:
+        # (off the reel toward the aircraft - the truck's left is +x here - down to the ramp, forward along it outboard
+        # of the right nozzle and wheel, under the stabilator)
+        run = [(rx + 0.25, ry - 0.10, rz - 0.15), (rx + 0.55, ry - 0.15, g(rx + 0.55, ry) + 0.25),
+               (rx + 1.0, ry - 0.20, g(rx + 1.0, ry)), (-8.5, -2.75, g(-8.5, -2.75)), (-5.5, -2.80, g(-5.5, -2.8)),
+               (-3.0, -2.70, g(-3.0, -2.7)), (-1.4, -2.55, g(-1.4, -2.55))]
+    else:
+        # (on the ramp under the right wing - the stations' tanks hang 0.7 m and more above it)
+        run = [(rx + 0.10, ry + 0.25, rz - 0.15), (rx + 0.15, ry + 0.55, g(rx, ry + 0.55) + 0.25),
+               (rx + 0.20, ry + 1.0, g(rx, ry + 1.0)),
+               (0.30, -9.0, g(0.30, -9.0)), (0.20, -6.0, g(0.20, -6.0)), (0.05, -4.0, g(0.05, -4.0)),
+               (-0.15, -2.9, g(-0.15, -2.9))]
+    # (then up into the well 0.2 m outboard of the tyre, in a sag as a heavy hose hangs from the nozzle)
+    ctrl = [(rx, ry, rz)] + run + [
+            (px + 0.05, py - 0.45, g(px, py - 0.45) + 0.04), (px + 0.03, py - 0.15, g(px, py - 0.15) + 0.35),
+            (px + 0.01, py - 0.04, -0.60),
             (px, py, -0.10), (px, py, pz - 0.20)]
     m = tube(_catmull(ctrl), RF_HOSE_R, 'hose', seg=8)
     m.merge(lathe((px, py, pz), 'z', [(-0.21, 0.040), (-0.17, 0.052), (-0.07, 0.052), (-0.05, 0.062), (-0.01, 0.062),
@@ -1756,17 +1813,23 @@ def refuel_hose():
     return m
 
 
-def ground_wire():
-    """The static ground wire: a clamp on the right main gear, down to the ramp and along it to its reel on the R-11."""
-    g = lambda x: ground_z(x) + 0.006
+def ground_wire(cold=False):
+    """The static ground wire: a clamp on the right main gear, down to the ramp and along it to its reel on the R-11
+    (cold: the truck behind the tail). On the hoses' compromise plane (hose_lift), 6 mm over it."""
+    g = lambda x, y=-2.0: ground_z(x) + 0.006 + hose_lift(x, y) - HOSE_LIFT_NEAR
     cx, cy, cz = WIRE_CLIP
-    wx, wy, wz = _r11_world(WIRE_REEL)
-    # (down from the axle end, forward along the tyre's outboard side - past the hose's riser, which is up in the air
-    # there - then out along x ~1.2 to the truck)
-    # (outboard of the chocks' rope, which lies at y ~-1.85; the hose's riser is up in the air there, 0.35 m above)
-    ctrl = [(cx, cy, cz), (cx + 0.02, cy - 0.06, cz - 0.15), (cx + 0.05, cy - 0.15, g(cx) + 0.10), (cx + 0.30, cy - 0.19, g(cx)),
-            (0.40, -2.00, g(0.4)), (0.95, -2.15, g(0.95)), (1.15, -3.2, g(1.15)), (1.20, -8.0, g(1.2)),
-            (wx, wy + 0.60, g(wx)), (wx, wy + 0.08, wz - 0.25), (wx, wy, wz)]
+    wx, wy, wz = _r11_world(WIRE_REEL, R11_COLD if cold else R11_HOT)
+    if cold:
+        # (down from the axle end, aft and out under the hose's riser, then aft outboard of the hose to the truck)
+        ctrl = [(cx, cy, cz), (cx - 0.02, cy - 0.06, cz - 0.15), (cx - 0.05, cy - 0.15, g(cx) + 0.10),
+                (cx - 0.30, cy - 0.19, g(cx)), (-1.2, -3.3, g(-1.2, -3.3)), (-6.0, -3.4, g(-6.0, -3.4)),
+                (wx + 0.60, wy, g(wx + 0.6, wy)), (wx + 0.08, wy, wz - 0.25), (wx, wy, wz)]
+    else:
+        # (down from the axle end, forward along the tyre's outboard side - past the hose's riser, which is up in the
+        # air there - then out along x ~1.2 to the truck; outboard of the chocks' rope, which lies at y ~-1.85)
+        ctrl = [(cx, cy, cz), (cx + 0.02, cy - 0.06, cz - 0.15), (cx + 0.05, cy - 0.15, g(cx) + 0.10),
+                (cx + 0.30, cy - 0.19, g(cx)), (0.40, -2.00, g(0.4)), (0.95, -2.15, g(0.95)), (1.15, -3.2, g(1.15, -3.2)),
+                (1.20, -8.0, g(1.2, -8.0)), (wx, wy + 0.60, g(wx, wy)), (wx, wy + 0.08, wz - 0.25), (wx, wy, wz)]
     m = tube(_catmull(ctrl), 0.004, 'redrubber', seg=5)
     m.merge(box((cx, cy - 0.012, cz), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.02, 0.012, 0.03), 'redpaint'))    # the clamp
     m.merge(cylinder((wx, wy - 0.03, wz), (wx, wy + 0.03, wz), 0.07, 'redpaint', seg=12))                 # its reel
@@ -1924,15 +1987,15 @@ def _catmull(points, n=6):
 def power_hose():
     """From the cart's socket down to the ramp, along it in an easy curve to under the fuselage and up to the
     receptacle (a dark plug at the end)."""
-    g = lambda x: ground_z(x) + HOSE_R + HOSE_LIFT
+    g = lambda x, y: ground_z(x) + HOSE_R + hose_lift(x, y)
     sx, sy, sz = CART_SOCKET[0], CART_SOCKET[1] + CART_SHIFT_Y, CART_SOCKET[2] + ground_z(CART_SOCKET[0]) - CART_GROUND
     px, py, pz = PLUG
-    ctrl = [(sx, sy, sz), (sx - 0.05, sy - 0.12, g(sx) + 0.30), (sx - 0.15, sy - 0.40, g(sx)), (4.70, 7.0, g(4.7)),
-            (4.75, 5.5, g(4.75)), (5.05, 4.0, g(5.05)), (5.10, 2.5, g(5.1)), (4.98, 1.25, g(4.98)),
-            (px, py + 0.30, g(px) + 0.06), (px, py + 0.12, -1.10), (px, py + 0.03, -0.88), (px, py, pz - 0.08)]
+    # (the cart 2.5 m closer since 1.0.1: the run from y 5.9)
+    ctrl = [(sx, sy, sz), (sx - 0.05, sy - 0.12, g(sx, sy - 0.12) + 0.30), (sx - 0.15, sy - 0.40, g(sx, sy - 0.40)),
+            (5.0, 4.0, g(5.0, 4.0)), (5.10, 2.5, g(5.1, 2.5)), (4.98, 1.25, g(4.98, 1.25)), (px, py + 0.30, g(px, py + 0.30) + 0.06), (px, py + 0.12, -1.10), (px, py + 0.03, -0.88), (px, py, pz - 0.08)]
     m = tube(_catmull(ctrl), HOSE_R, 'hose', seg=8)
-    m.merge(cylinder((px, py, pz - 0.12), (px, py, pz), 0.04, 'dark', seg=10))
-    return m
+    m.merge(cylinder((px, py, pz - 0.12), (px, py, pz + 0.10), 0.04, 'dark', seg=10))   # (on into the skin: the
+    return m                                                                                # live plane may lower it)
 
 
 def aim9_caps():
@@ -2152,16 +2215,15 @@ def deck_missiles():
 
 def objects(cart_top_z=None):
     """Our mesh dicts for ac_f22.py (as stores_f22.aircraft_stores): name, part, material, verts, faces, uvs, smooth.
-    cart_top_z: the parked cart's top (from its geometry, ac_f22.py) for the hose coil."""
+    All drawn on the aircraft since 1.0.1 (configs: the crew and the start's items); cart_top_z: unused since the hose
+    coil went (1.0.1)."""
     items = [('Ground_Ladder', ladder())]
     for side in ('L', 'R'):
-        items.append(('Ground_Cover' + side, cover(side)))           # moving copy, on the fixed body
         items.append(('Ground_CoverK' + side, cover(side)))          # in the intake, on the fuselage
     ch = chocks()
     for key in ('N', 'L', 'R'):
         items.append(('Ground_Chock' + key, ch[key]))
     for side in ('L', 'R'):
-        items.append(('Ground_Exhaust' + side, exhaust_cover(side)))
         items.append(('Ground_ExhaustK' + side, exhaust_cover(side)))
     items.append(('Ground_RbfStart', start_covers()))
     caps = aim9_caps()
@@ -2179,25 +2241,15 @@ def objects(cart_top_z=None):
     for p, axis, rl in RBF_GEAR:
         rg.merge(gear_pin(p, axis, rl))
     items.append(('Ground_RbfGear', rg))
-    props = Mesh()
-    props.merge(placed(extinguisher(), *EXTINGUISHER_AT))
-    props.merge(placed(toolcart(), *TOOLCART_AT))
-    props.merge(placed(mj1(), *MJ1_AT))
-    props.merge(placed(r11(stowed=False), *R11_AT))
-    items.append(('Ground_Props', props))
-    items.append(('Ground_R11Stow', placed(r11_stowed(), *R11_AT)))     # (its own: hidden while refuelling there)
-    # the refuelling set (1.0), on the aircraft: each piece its own part (each follows the ground under it)
-    items.append(('Ground_RfTruck', placed(r11(stowed=False), *R11_AT)))
-    items.append(('Ground_RfStow', placed(r11_stowed(), *R11_AT)))
-    items.append(('Ground_RfExt', placed(extinguisher(), *EXTINGUISHER_AT)))
-    items.append(('Ground_RfTools', placed(toolcart(), *TOOLCART_AT)))
-    rch = chocks()
-    for key in ('N', 'L', 'R'):
-        items.append(('Ground_RfChock' + key, rch[key]))
-    items.append(('Ground_RfHose', refuel_hose()))
-    items.append(('Ground_RfWire', ground_wire()))
-    if cart_top_z is not None:
-        items.append(('Ground_HoseCoil', hose_coil(cart_top_z)))
+    items.append(('Ground_Ext', placed(extinguisher(), *EXTINGUISHER_AT)))
+    items.append(('Ground_Tools', placed(toolcart(), *TOOLCART_AT)))
+    items.append(('Ground_Mj1', placed(mj1(), *MJ1_AT)))
+    # the R-11 in its two places, each with its hanging nozzle (no hose out), its hose to the receptacle and its wire
+    for tag, at, cold in (('C', R11_COLD, True), ('H', R11_HOT, False)):
+        items.append(('Ground_R11' + tag, placed(r11(stowed=False), *at)))
+        items.append(('Ground_R11%sStow' % tag, placed(r11_stowed(), *at)))
+        items.append(('Ground_RfHose' + tag, refuel_hose(cold)))
+        items.append(('Ground_RfWire' + tag, ground_wire(cold)))
     out = []
     for name, m in items:
         out += split(name, m)
@@ -2842,8 +2894,9 @@ def stowed_at_once(key, mesh, pivot, axis, ang):
             (1.0,) + tuple(d) + (ang,)]
 
 
-def _keys_maps(g, name, src, keys, pivot, axis):
-    """Graphics chain for keys [(p, dx, dy, dz, ang)]: turned about pivot first, then moved. -> transform name."""
+def _keys_maps(g, name, src, keys, pivot, axis, inner=None):
+    """Graphics chain for keys [(p, dx, dy, dz, ang)]: turned about pivot first, then moved (inner: a transform applied
+    before all of it). -> transform name."""
     chain = []
     for i, ax in enumerate(('X', 'Y', 'Z')):
         vals = [k[1 + i] for k in keys]
@@ -2860,16 +2913,29 @@ def _keys_maps(g, name, src, keys, pivot, axis):
     for k, (t, n, fields) in enumerate(chain):
         if k + 1 < len(chain):
             fields = dict(fields, InputTransform=chain[k + 1][1] + '.Output')
+        elif inner:
+            fields = dict(fields, InputTransform=inner + '.Output')
         g(t, n, **fields)
-    return chain[0][1] if chain else None
+    return chain[0][1] if chain else inner
 
 
 def configs(obj, dyn, g, D, G):
-    """Dynamics (start decision, triggers, progress per item, real external power) and graphics, into the base tmd."""
+    """Dynamics (start decision, the crew, triggers, real external power, the R-11's place) and graphics, into the
+    base tmd.
+
+    1.0.1 (2026-12-17, the user's scheme), three stages after a cold start:
+      1 the crew servicing it - all of it around the aircraft, the cart powering it (no battery needed); ICP OTHR ->
+        GRND: LOAD, REFUEL, CREW (call them, at any stop: on the ground, stopped, parking brake, engines off), DONE;
+      2 waiting for the pilot (after DONE) - dark, the extinguisher, plugs and covers, chocks and pins, the ladder;
+      3 the pilot's (battery on) - the walk-around's plugs, covers, seeker caps and streamers off; the ladder as the
+        canopy closes, the chocks and the extinguisher as the brake is released.
+    Doing what a crew would not stay for ends the servicing at once (all of it gone): the battery switched on, the APU
+    or an engine started, the brake released. All drawn on the aircraft (on the plane its wheels stand on)."""
     vec = lambda v: ('tmvector3d', ' %.4f %.4f %.4f ' % tuple(v))
     eye = ('tmmatrix3d', ' 1.0 0.0 0.0  0.0 1.0 0.0  0.0 0.0 1.0 ')
     o = lambda type_, name, **f: obj(dyn, type_, name, **f)
     out = lambda name, src: o('output', 'GfxOut' + name, Input=src)
+    # (the fixed body draws nothing since 1.0.1: its radar altimeter tells an air start)
     o('fixed_body', 'F22GroundFixed', Mass=1000.0, InertiaLength=vec([1.0, 1.0, 1.0]), R0=vec(FIXED_R0), B0=eye)
     o('radar_altimeter', 'F22GndAlt', Body='F22GroundFixed', R0=vec(FIXED_R0), Calibration=('float64', '0.0'))
     # the start: decided once (START_DECIDE) - on the ground, both engines off, the fixed body on the ground
@@ -2883,27 +2949,25 @@ def configs(obj, dyn, g, D, G):
     o('mixlinear', 'F22GndShowRate', Input0='F22GndColdStart.Output', Input1='0.0', Weight0=20.0, Weight1=0.0)
     o('integral_clamped', 'F22GndShowLatch', Input='F22GndShowRate.Output', Range=' 0.0 1.0 ', Value=0.0)
     o('logic_greater', 'F22GndShown', Input0='F22GndShowLatch.Output', Input1='0.5')
-    # once airborne (make_f22 F22PhFlown, latched) all of it is hidden for the rest of the flight - nothing left for the
-    # game to draw or even test for sight (1.0, 2026-12-07; a forum guess was that it costs frames on a long flight)
+    # once airborne (make_f22 F22PhFlown, latched) the start's items are hidden for the rest of the flight
     o('logic_invert', 'F22GndNotShown', Input='F22GndShown.Output')
     o('logic_or', 'F22GndHidden', Inputs=' F22GndNotShown.Output F22PhFlown.Output ')
-    # triggers
+    # the brake released after the start (latched): the start's items gone
     o('logic_and', 'F22GndBrakeOff', Inputs=' F22GndShown.Output ParkingBrakeOff.Output ')
     o('mixlinear', 'F22GndMovedRate', Input0='F22GndBrakeOff.Output', Input1='0.0', Weight0=20.0, Weight1=0.0)
     o('integral_clamped', 'F22GndMovedLatch', Input='F22GndMovedRate.Output', Range=' 0.0 1.0 ', Value=0.0)
     o('logic_greater', 'F22GndMoved', Input0='F22GndMovedLatch.Output', Input1='0.5')
-    # the ladder goes LADDER_AFTER_S into the canopy's closing (2026-11-28; it waited for the canopy to shut): the
-    # canopy runs CANOPY_RATE of its travel a second from open (1.0)
+    o('logic_or', 'F22GndStartGone', Inputs=' F22GndHidden.Output F22GndMoved.Output ')
+    o('logic_invert', 'F22GndStartOn', Input='F22GndStartGone.Output')
+    # the pilot's (stage 3): the battery on (or the APU turning - a preset may start with it); the ladder
+    # LADDER_AFTER_S into the canopy's closing (the canopy runs CANOPY_RATE of its travel a second from open, 1.0)
     o('logic_greater', 'F22GndCanopyClosing', Input0='%.3f' % (1.0 - LADDER_AFTER_S * CANOPY_RATE),
       Input1='CanopySequence.Output')
     o('logic_greater', 'F22GndApuTurning', Input0='APUN1.Output', Input1='0.05')
-    o('integral_clamped', 'F22GndApuOnFor', Input='APUAvailable.Output', Range=' 0.0 %.1f ' % (APU_HOSE_S + 1), Value=0.0)
-    o('logic_greater', 'F22GndApuOnLong', Input0='F22GndApuOnFor.Output', Input1='%.1f' % APU_HOSE_S)
-    trig = {'Ladder': ('F22GndCanopyClosing', LADDER_S), 'Cover': ('F22GndApuTurning', COVER_S), 'Chock': (None, CHOCK_S),
-            'Hose': ('F22GndApuOnLong', HOSE_S)}
+    o('logic_or', 'F22GndPilotIn', Inputs=' BatterySwitchSetOn.Output F22GndApuTurning.Output ')
+    trig = {'Ladder': ('F22GndCanopyClosing', LADDER_S), 'Cover': ('F22GndPilotIn', COVER_S)}
     for item, (t, dur) in trig.items():
-        ins = ' F22GndMoved.Output ' if t is None else ' %s.Output F22GndMoved.Output ' % t
-        o('logic_or', 'F22Gnd%sGo' % item, Inputs=ins)
+        o('logic_or', 'F22Gnd%sGo' % item, Inputs=' %s.Output F22GndMoved.Output ' % t)
         o('logic_and', 'F22Gnd%sGoShown' % item, Inputs=' F22Gnd%sGo.Output F22GndShown.Output ' % item)
         o('logic_and', 'F22Gnd%sSnap' % item, Inputs=' F22Gnd%sGoShown.Output F22GndEarly.Output ' % item)
         o('mixlinear', 'F22Gnd%sRate' % item, Input0='F22Gnd%sGoShown.Output' % item, Input1='F22Gnd%sSnap.Output' % item,
@@ -2912,144 +2976,188 @@ def configs(obj, dyn, g, D, G):
         o('logic_greater', 'F22Gnd%sOff' % item, Input0='F22Gnd%sProg.Output' % item, Input1='0.001')
         o('logic_invert', 'F22Gnd%sOn' % item, Input='F22Gnd%sOff.Output' % item)
         out('F22Gnd%sProg' % item, 'F22Gnd%sProg.Output' % item)
-    o('logic_greater', 'F22GndHoseUnplugged', Input0='F22GndHoseProg.Output', Input1='0.5')
-    o('logic_invert', 'F22GndHosePlugged', Input='F22GndHoseUnplugged.Output')
+
+    # ---- the crew (stage 1; or called at any stop): there while F22GndCrew and the aircraft may be serviced (on the
+    # ground, stopped, parking brake: refuel_f22 F22RefuelCanStart)
+    o('logic_and', 'F22GndEnginesOff', Inputs=' Engine1NotRunning.Output Engine2NotRunning.Output ')
+    o('logic_invert', 'F22GndEngineRuns', Input='F22GndEnginesOff.Output')
+    o('variable', 'F22GndCrew', Value='0.0')
+    o('event_value', 'F22GndCrewArrive', Input='1.0', Events=' F22GndCrew.Set ')
+    o('event_value', 'F22GndCrewLeave', Input='0.0', Events=' F22GndCrew.Set F22PilotAwayOff.Trigger ')
+    # at the cold start, from its decision - in the start's first SNAP_S only (in game 2026-12-17: the brake set again on
+    # the runway before take-off raised it once more, and the whole crew came out there)
+    o('logic_and', 'F22GndCrewAtStart', Inputs=' F22GndShown.Output F22RefuelCanStart.Output F22GndEarly.Output ')
+    o('event_edge_rising', 'F22GndCrewStartEv', Input='F22GndCrewAtStart.Output',
+      Events=' F22GndCrewArrive.Trigger F22PilotAwayOn.Trigger ', Value=1.0, Threshold=0.5)
+    # the pilot (the figure seen from outside, make_f22.py) not in the aircraft yet while the start's crew works - in
+    # it from the crew's leaving (DONE, or the battery / APU / an engine / the brake off). A crew called later at a
+    # stop leaves him in (the user, 2026-12-18)
+    o('variable', 'F22PilotAway', Value='0.0')
+    o('event_value', 'F22PilotAwayOn', Input='1.0', Events=' F22PilotAway.Set ')
+    o('event_value', 'F22PilotAwayOff', Input='0.0', Events=' F22PilotAway.Set ')
+    # called (ICP GRND -> CREW): on the ground, stopped, brake set, both engines off - else nothing
+    o('logic_and', 'F22GndCrewCanCall', Inputs=' F22RefuelCanStart.Output F22GndEnginesOff.Output ')
+    o('event_demultiplexer', 'F22GndCrewCall', InputSelect='F22GndCrewCanCall.Output',
+      Events=' DEV0.Trigger F22GndCrewArrive.Trigger ')
+    # DONE (ICP GRND): the crew, the R-11 and a refuel going on - all of it ends
+    o('event_value', 'F22GndDone', Input='1.0',
+      Events=' F22GndCrewLeave.Trigger F22RefuelStop.Trigger F22RefuelCrewGone.Trigger ')
+    # what ends it at once: the battery switched on, the APU turning, an engine running (rising), the aircraft no longer
+    # parked (falling)
+    for name, src in (('Batt', 'BatterySwitchSetOn'), ('Apu', 'F22GndApuTurning'), ('Eng', 'F22GndEngineRuns')):
+        o('event_edge_rising', 'F22GndCrewEnd' + name, Input=src + '.Output', Events=' F22GndCrewLeave.Trigger ',
+          Value=1.0, Threshold=0.5)
+    o('event_edge_falling', 'F22GndCrewEndPark', Input='F22RefuelCanStart.Output', Events=' F22GndCrewLeave.Trigger ',
+      Value=0.0, Threshold=0.5)
+    o('logic_and', 'F22GndCrewOn', Inputs=' F22GndCrew.Output F22RefuelCanStart.Output ')
+    o('logic_invert', 'F22GndCrewOff', Input='F22GndCrewOn.Output')
+
+    # ---- the R-11's place: latched at each refuel call (refuel_f22 F22RefuelOnSet) - hot with an engine running, else
+    # cold; the crew's own truck is the cold one. An engine started during a cold refuel ends it (the truck behind the
+    # tail, in the exhaust).
+    o('variable', 'F22RfHot', Value='0.0')
+    o('event_value', 'F22RfHotSet', Input='F22GndEngineRuns.Output', Events=' F22RfHot.Set ')
+    o('event_value', 'F22RfColdStop', Input='0.0', Events=' F22RefuelStop.Trigger F22RefuelCrewGone.Trigger ')
+    o('event_demultiplexer', 'F22RfColdEnd', InputSelect='F22RfHot.Output', Events=' F22RfColdStop.Trigger DEV0.Trigger ')
+    o('event_edge_rising', 'F22RfColdEndEv', Input='F22GndEngineRuns.Output', Events=' F22RfColdEnd.Trigger ',
+      Value=1.0, Threshold=0.5)
+    o('logic_invert', 'F22RfCold', Input='F22RfHot.Output')
+    o('logic_and', 'F22RfColdCall', Inputs=' F22RefuelCrew.Output F22RfCold.Output ')
+    o('logic_or', 'F22RfTruckC', Inputs=' F22GndCrewOn.Output F22RfColdCall.Output ')
+    o('logic_and', 'F22RfTruckH', Inputs=' F22RefuelCrew.Output F22RfHot.Output F22GndCrewOff.Output ')
+    o('logic_or', 'F22RfAnyCrew', Inputs=' F22GndCrewOn.Output F22RefuelCrew.Output ')
     o('logic_greater', 'F22GndCombatAboard', Input0='F22CombatLoad.Output', Input1='0.5')
-    # hide signals (1 = hidden)
-    hides = {'All': ' F22GndHidden.Output ',
-             'CoverOn': ' F22GndHidden.Output F22GndCoverOff.Output ',     # in the intake (and the start streamers)
-             'CoverMoving': ' F22GndHidden.Output F22GndCoverOn.Output ',
-             'GearPins': ' F22GndHidden.Output F22GndChockOff.Output ',
-             'Hose': ' F22GndHidden.Output F22GndHoseUnplugged.Output ',
-             'Coil': ' F22GndHidden.Output F22GndHosePlugged.Output ',
-             'TrailerMsl': ' F22GndHidden.Output F22GndCombatAboard.Output '}   # on the trailer with the CLEAN load
+
+    # hide signals (1 = hidden): name -> what shows it (logic_and of these), or for the start's items what hides them
+    shows = {'Crew': ' F22GndCrewOn.Output ',
+             'TrailerMsl': ' F22GndCrewOn.Output F22GndNotCombat.Output ',    # on the trailer with the CLEAN load
+             'Serv': ' F22RfAnyCrew.Output ',                                 # the tool cart
+             'Ext': ' F22GndExtOn.Output ', 'Chock': ' F22GndExtOn.Output ',
+             'R11C': ' F22RfTruckC.Output ', 'R11CStow': ' F22RfTruckC.Output F22RfHoseOff.Output ',
+             'RfHoseC': ' F22RfTruckC.Output F22RefuelOn.Output ',
+             'R11H': ' F22RfTruckH.Output ', 'R11HStow': ' F22RfTruckH.Output F22RfHoseOff.Output ',
+             'RfHoseH': ' F22RfTruckH.Output F22RefuelOn.Output '}
+    o('logic_invert', 'F22GndNotCombat', Input='F22GndCombatAboard.Output')
+    o('logic_invert', 'F22RfHoseOff', Input='F22RefuelOn.Output')
+    # the extinguisher and the chocks: the start's (until the brake), or with any crew
+    o('logic_or', 'F22GndExtOn', Inputs=' F22GndStartOn.Output F22RfAnyCrew.Output ')
+    for k, ins in shows.items():
+        o('logic_and', 'F22GndShow' + k, Inputs=ins)
+        o('logic_invert', 'F22GndHide' + k, Input='F22GndShow%s.Output' % k)
+    hides = {'Start': ' F22GndStartGone.Output ',                               # the ladder (moves with its own progress)
+             'CoverOn': ' F22GndHidden.Output F22GndCoverOff.Output '}          # plugs, covers, streamers, pins
     for k, ins in hides.items():
         o('logic_or', 'F22GndHide' + k, Inputs=ins)
+    all_hides = list(shows) + list(hides)
+    for k in all_hides:
         out('F22GndHide' + k, 'F22GndHide%s.Output' % k)
-    # real external power: the cart, plugged, with the battery switch on (the donor's chain ran it from the APU only)
-    o('logic_and', 'F22GpuPower', Inputs=' F22GndShown.Output F22GndHosePlugged.Output BatterySwitchSetOn.Output ')
+    # real external power (stage 1): the cart there and plugged - the crew's - with or without the battery; the bus tie
+    # then closes without it too (the donor's needs the battery switch), so both AC buses and the displays come on.
+    # (the donor's chain ran it from the APU only)
+    o('logic_and', 'F22GpuPower', Inputs=' F22GndCrewOn.Output ')
     ep = D['ExternalPowerConnected']
     assert ep.type == 'logic_and' and ep.get('Inputs').split() == ['APUAvailable.Output'], ep.get('Inputs')
     ep.type = 'logic_or'
     ep.set('Inputs', ' APUAvailable.Output F22GpuPower.Output ', 'string8')
+    o('logic_or', 'F22BattOrGpu', Inputs=' BatterySwitchOn.Output F22GpuPower.Output ')
+    tie = D['ACBusTieDesired']
+    assert tie.get('Inputs').split() == ['BusTieSwitch.Output', 'BatterySwitchOn.Output', 'ACBusTieDesired0.Output'], \
+        tie.get('Inputs')
+    tie.set('Inputs', ' BusTieSwitch.Output F22BattOrGpu.Output ACBusTieDesired0.Output ', 'string8')
 
-    # the AIM-9X seeker caps: with the gear pins, and only while the missile is aboard (weapons_f22: HeldHidden)
+    # the live plane (1.0.1): the wheels' contact points from the struts and tyres now, against the reference the
+    # geometry stands on (ground_z) - the main wheels' line raised by PlaneDz, the slope turned by PlaneTilt (rad about
+    # +y through the main contact line: a positive turn lowers what is forward)
+    o('mixlinear', 'F22GndPlaneN', Input0='JointNoseGearLower.Output', Input1='F22TyreSquashN.Output', Weight0=1.0,
+      Weight1=1.0)
+    for side in ('L', 'R'):
+        o('mixlinear', 'F22GndPlane' + side, Input0='Joint%sGearLower.Output' % {'L': 'Left', 'R': 'Right'}[side],
+          Input1='F22TyreSquash%s.Output' % side, Weight0=WHEEL_ARM, Weight1=1.0)
+    o('mixlinear', 'F22GndPlaneM', Input0='F22GndPlaneL.Output', Input1='F22GndPlaneR.Output', Weight0=0.5, Weight1=0.5)
+    o('mixlinear', 'F22GndPlaneDz', Input0='F22GndPlaneM.Output', Input1='1.0', Weight0=1.0, Weight1=-REF_STRUT['M'])
+    o('mixlinear', 'F22GndPlaneDn', Input0='F22GndPlaneN.Output', Input1='1.0', Weight0=1.0,
+      Weight1=-(REF_STRUT['N'] + NOSE_TRIM))
+    o('mixlinear', 'F22GndPlaneTilt', Input0='F22GndPlaneDn.Output', Input1='F22GndPlaneDz.Output',
+      Weight0=-1.0 / PLANE_BASE, Weight1=1.0 / PLANE_BASE)
+    # the ladder (in game 2026-12-17: turned with the plane, its hooks came off the sill by up to 13 cm on a light
+    # aircraft): it hangs on its hooks - swung about them (rad about +x) to put its foot on the live plane - until it
+    # comes down; once it lies on the ramp it takes the plane's turn and lift
+    yt, zt = LADDER_TOP
+    xl = sum(LADDER_X) / 2
+    o('mixlinear', 'F22GndLadFoot', Input0='F22GndPlaneDz.Output', Input1='F22GndPlaneTilt.Output', Weight0=1.0,
+      Weight1=-(xl - PLANE_X0))
+    o('mixlinear', 'F22GndLadUp', Input0='F22GndLadderProg.Output', Input1='1.0', Weight0=-1.0, Weight1=1.0)
+    o('product', 'F22GndLadSwing0', Inputs=' F22GndLadFoot.Output F22GndLadUp.Output ')
+    o('mixlinear', 'F22GndLadSwing', Input0='F22GndLadSwing0.Output', Input1='0.0',
+      Weight0=1.0 / (LADDER_FOOT_Y - yt), Weight1=0.0)
+    o('product', 'F22GndLadDz', Inputs=' F22GndPlaneDz.Output F22GndLadderProg.Output ')
+    o('product', 'F22GndLadTilt', Inputs=' F22GndPlaneTilt.Output F22GndLadderProg.Output ')
+    for nm in ('F22GndPlaneDz', 'F22GndPlaneTilt', 'F22GndLadSwing', 'F22GndLadDz', 'F22GndLadTilt'):
+        out(nm, nm + '.Output')
+
+    # the AIM-9X seeker caps: with the plugs, and only while the missile is aboard (weapons_f22: HeldHidden)
     import weapons_f22
     aim9 = [m for m in weapons_f22.missiles() if m['kind'] == '9x']
     for m in aim9:
-        # (1.0, 2026-12-07: with the intake plugs at the APU start - the seeker caps come off as the aircraft is readied,
-        # not at the parking brake's release)
         o('logic_or', 'F22GndHideAim9' + m['side'], Inputs=' F22GndHideCoverOn.Output %sHeldHidden.Output ' % m['name'])
         out('F22GndHideAim9' + m['side'], 'F22GndHideAim9%s.Output' % m['side'])
-    hides.update({'Aim9' + m['side']: None for m in aim9})
+    all_hides += ['Aim9' + m['side'] for m in aim9]
 
     # graphics
-    for name in ['F22GndHide' + k for k in hides] + ['F22Gnd%sProg' % k for k in trig]:
+    for name in ['F22GndHide' + k for k in all_hides] + ['F22Gnd%sProg' % k for k in trig] + \
+            ['F22GndPlaneDz', 'F22GndPlaneTilt', 'F22GndLadSwing', 'F22GndLadDz', 'F22GndLadTilt']:
         g('graphics_input', 'Gfx' + name, InputID=('uint32', 'GfxOut%s.Output' % name))
-    fixed = {'PositionID': ('uint32', 'F22GroundFixed.R'), 'OrientationID': ('uint32', 'F22GroundFixed.Q')}
     fus = {'PositionID': ('uint32', 'Fuselage.R'), 'OrientationID': ('uint32', 'Fuselage.Q')}
 
-    def draw(part, where, hide, xform=None):
-        f = dict(GeometryList=' %s ' % part, InputHide='GfxF22GndHide%s.Output' % hide, **where)
+    def draw(part, hide, xform=None):
+        f = dict(GeometryList=' %s ' % part, InputHide='GfxF22GndHide%s.Output' % hide, **fus)
         if xform:
             f['InputTransform'] = xform + '.Output'
         g('rigidbodygraphics', part, **f)
 
-    # The plugs' moving copies are on the fixed body, anchored at the start - but the aircraft then settles on its
-    # struts (the nose strut more: nose down), so a copy started above its intake (in-game 2026-11-28: it jumped up out
-    # of the duct as the removal began). Measured live at each plug's centre: the height of the fuselage point over the
-    # fixed body's (two radar altimeters) and the pitch between them; the copy turned and moved by that at the start,
-    # by nothing at the end (on the ramp, the fixed body's frame)
-    o('attitude_indicator', 'F22GndAttFixed', Body='F22GroundFixed')
-    o('mixlinear', 'F22GndPitchDiff', Input0='PhysicalAttitudeIndicator.PitchAngle', Input1='F22GndAttFixed.PitchAngle',
-      Weight0=1.0, Weight1=-1.0)
+    # (Where the pieces stand: in the aircraft's own frame, on the plane its wheels stand on - no correction. A radar
+    # altimeter at each piece moved it by the ground under it until 2026-12-11: right on a ramp that is the terrain
+    # itself (Oslo), but the ray sees the terrain only - at Courchevel, the runway a model above the terrain, the chocks,
+    # extinguisher and tool cart sank under the runway; the aircraft's wheels are on the real surface, whatever it is.)
+    def on_plane(tag, inner=None, tilt='F22GndPlaneTilt', dz='F22GndPlaneDz'):
+        """The live plane's turn and lift, applied last (after an item's own motion) -> transform name."""
+        f = dict(Input='Gfx%s.Output' % tilt, Axis=[0.0, 1.0, 0.0], Pivot=[PLANE_X0, 0.0, PLANE_Z0])
+        if inner:
+            f['InputTransform'] = inner + '.Output'
+        g('graphics_rotation', 'Ground_%sPlaneR' % tag, **f)
+        g('graphics_translation', 'Ground_%sPlaneZ' % tag, Input='Gfx%s.Output' % dz, Axis=[0.0, 0.0, 1.0],
+          InputTransform='Ground_%sPlaneR.Output' % tag)
+        return 'Ground_%sPlaneZ' % tag
 
-    def settled(key, c, inner):
-        for tag, body in (('F', 'Fuselage'), ('G', 'F22GroundFixed')):
-            o('radar_altimeter', 'F22GndRa%s%s' % (key, tag), Body=body, R0=vec(c), Calibration=('float64', '0.0'))
-        o('mixlinear', 'F22GndDz%s' % key, Input0='F22GndRa%sF.Output' % key, Input1='F22GndRa%sG.Output' % key,
-          Weight0=1.0, Weight1=-1.0)
-        # the share left: whole while the plug is in its duct, none from its jump beside the tool cart on (there it
-        # lies on the fixed body's own ramp)
-        o('linear_interpolation', 'F22GndCoverLeft' + key, Input='F22GndCoverProg.Output',
-          Map=' (0.0 1.0) (%.4f 1.0) (%.4f 0.0) ' % (COVER_STOW, COVER_STOW + 0.002))
-        o('product', 'F22GndDzLeft%s' % key, Inputs=' F22GndDz%s.Output F22GndCoverLeft%s.Output ' % (key, key))
-        # (nose down relative to the fixed body = a turn about +y by minus the pitch difference)
-        o('product', 'F22GndTurnLeft%s' % key, Inputs=' F22GndPitchDiff.Output F22GndCoverLeft%s.Output -1.0 ' % key)
-        for nm in ('F22GndDzLeft' + key, 'F22GndTurnLeft' + key):
-            out(nm, nm + '.Output')
-            g('graphics_input', 'Gfx' + nm, InputID=('uint32', 'GfxOut%s.Output' % nm))
-        g('graphics_rotation', 'Ground_%sSettleR' % key, Input='GfxF22GndTurnLeft%s.Output' % key, Axis=[0.0, 1.0, 0.0],
-          Pivot=list(c), InputTransform=inner + '.Output')
-        g('graphics_translation', 'Ground_%sSettleZ' % key, Input='GfxF22GndDzLeft%s.Output' % key, Axis=[0.0, 0.0, 1.0],
-          InputTransform='Ground_%sSettleR.Output' % key)
-        return 'Ground_%sSettleZ' % key
-
+    ramp = on_plane('Ramp')                    # one shared by everything standing on the ramp without a motion
     pivot, axis, keys = ladder_motion()
-    draw('Ground_Ladder', fixed, 'All', _keys_maps(g, 'Ground_LadderMove', 'GfxF22GndLadderProg.Output', keys, pivot, axis))
+    yt, zt = LADDER_TOP
+    g('graphics_rotation', 'Ground_LadderSwing', Input='GfxF22GndLadSwing.Output', Axis=[1.0, 0.0, 0.0],
+      Pivot=[sum(LADDER_X) / 2, yt, zt])
+    move = _keys_maps(g, 'Ground_LadderMove', 'GfxF22GndLadderProg.Output', keys, pivot, axis, 'Ground_LadderSwing')
+    draw('Ground_Ladder', 'Start', on_plane('Ladder', move, 'F22GndLadTilt', 'F22GndLadDz'))
     for side in ('L', 'R'):
-        pivot, axis, keys = cover_motion(side)
-        draw('Ground_Cover' + side, fixed, 'CoverMoving',
-             settled('Cover' + side, pivot, _keys_maps(g, 'Ground_Cover%sMove' % side, 'GfxF22GndCoverProg.Output', keys,
-                                                      pivot, axis)))
-        draw('Ground_CoverK' + side, fus, 'CoverOn')
-        pivot, axis, keys = exhaust_motion(side)
-        draw('Ground_Exhaust' + side, fixed, 'CoverMoving',
-             settled('Exhaust' + side, pivot, _keys_maps(g, 'Ground_Exhaust%sMove' % side, 'GfxF22GndCoverProg.Output',
-                                                        keys, pivot, axis)))
-        draw('Ground_ExhaustK' + side, fus, 'CoverOn')
+        draw('Ground_CoverK' + side, 'CoverOn')
+        draw('Ground_ExhaustK' + side, 'CoverOn')
     for m in aim9:
         held = next(n for n in G if n.type == 'rigidbodygraphics' and n.name == m['held'])
         xf = held.get('InputTransform')         # the trapeze chain the missile rides
-        draw('Ground_Aim9Cap' + m['side'], fus, 'Aim9' + m['side'], xf[:-len('.Output')] if xf else None)
-    ch = chocks()
+        draw('Ground_Aim9Cap' + m['side'], 'Aim9' + m['side'], xf[:-len('.Output')] if xf else None)
     for key in ('N', 'L', 'R'):
-        # pulled out sideways, then laid beside the tool cart (STOW, 1.0)
-        keys = pulled_then_stowed('Chock' + key, ch[key], (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 0.0,
-                                  (0.0, CHOCK_OUT[key], 0.0))
-        draw('Ground_Chock' + key, fixed, 'All',
-             _keys_maps(g, 'Ground_Chock%sMove' % key, 'GfxF22GndChockProg.Output', keys, (0, 0, 0), (1, 0, 0)))
-    draw('Ground_RbfStart', fus, 'CoverOn')
-    draw('Ground_RbfGear', fus, 'GearPins')
-    draw('Ground_Props', fixed, 'All')
-    draw('Ground_R11Stow', fixed, 'R11Stow')
-    draw('Ground_Cart', fixed, 'All')
-    draw('Ground_CartHose', fixed, 'Hose')
-    draw('Ground_HoseCoil', fixed, 'Coil')
-    draw('Ground_Trailer', fixed, 'All')
-    draw('Ground_TrailerLoad', fixed, 'TrailerMsl')
-    draw('Ground_TrailerMsl', fixed, 'TrailerMsl')
-
-    # ---- the refuelling set (1.0, refuel_f22): on the aircraft, from the call (F22RefuelCrew) until the brake is
-    # released. At the start's spot, before the aircraft has moved, the ramp's own set stands in (no doubles); the chocks
-    # not while the start's are still on.
-    o('logic_invert', 'F22RfNotMoved', Input='F22GndMoved.Output')
-    o('logic_and', 'F22RfAtStart', Inputs=' F22GndShown.Output F22RfNotMoved.Output ')
-    o('logic_and', 'F22RfStartChocks', Inputs=' F22GndShown.Output F22GndChockOn.Output ')
-    o('logic_invert', 'F22RfNoCrew', Input='F22RefuelCrew.Output')
-    o('logic_invert', 'F22RfHoseOff', Input='F22RefuelOn.Output')
-    o('logic_and', 'F22RfStartHose', Inputs=' F22RfAtStart.Output F22RefuelOn.Output F22RefuelCrew.Output ')
-    rf_hides = {'RfProps': ' F22RfNoCrew.Output F22RfAtStart.Output ',
-                'RfStow': ' F22RfNoCrew.Output F22RfAtStart.Output F22RefuelOn.Output ',
-                'RfChock': ' F22RfNoCrew.Output F22RfStartChocks.Output ',
-                'RfHose': ' F22RfNoCrew.Output F22RfHoseOff.Output ',
-                'RfWire': ' F22RfNoCrew.Output ',
-                'R11Stow': ' F22GndHidden.Output F22RfStartHose.Output '}
-    for k, ins in rf_hides.items():
-        o('logic_or', 'F22GndHide' + k, Inputs=ins)
-        out('F22GndHide' + k, 'F22GndHide%s.Output' % k)
-        g('graphics_input', 'GfxF22GndHide' + k, InputID=('uint32', 'GfxOutF22GndHide%s.Output' % k))
-
-    # Where the pieces stand: in the aircraft's own frame, on the plane its wheels stand on - no correction. (A radar
-    # altimeter at each piece moved it by the ground under it until 2026-12-11: right on a ramp that is the terrain itself
-    # (Oslo), but the ray sees the terrain only - at Courchevel, the runway a model above the terrain, the chocks,
-    # extinguisher and tool cart sank under the runway; the aircraft's wheels are on the real surface, whatever it is)
-    draw('Ground_RfTruck', fus, 'RfProps')
-    draw('Ground_RfStow', fus, 'RfStow')
-    draw('Ground_RfExt', fus, 'RfProps')
-    draw('Ground_RfTools', fus, 'RfProps')
-    for key in ('N', 'L', 'R'):
-        draw('Ground_RfChock' + key, fus, 'RfChock')
-    draw('Ground_RfHose', fus, 'RfHose')
-    draw('Ground_RfWire', fus, 'RfWire')
+        draw('Ground_Chock' + key, 'Chock', ramp)
+    draw('Ground_RbfStart', 'CoverOn')
+    draw('Ground_RbfGear', 'CoverOn')
+    draw('Ground_Ext', 'Ext', ramp)
+    draw('Ground_Tools', 'Serv', ramp)
+    draw('Ground_Mj1', 'Crew', ramp)
+    draw('Ground_Cart', 'Crew', ramp)
+    draw('Ground_CartHose', 'Crew', ramp)       # (its plug runs on into the fuselage: the turn may lower it)
+    draw('Ground_Trailer', 'Crew', ramp)
+    draw('Ground_TrailerLoad', 'TrailerMsl', ramp)
+    draw('Ground_TrailerMsl', 'TrailerMsl', ramp)
+    for tag in ('C', 'H'):
+        draw('Ground_R11' + tag, 'R11' + tag, ramp)
+        draw('Ground_R11%sStow' % tag, 'R11%sStow' % tag, ramp)
+        draw('Ground_RfHose' + tag, 'RfHose' + tag, ramp)
+        draw('Ground_RfWire' + tag, 'R11' + tag, ramp)
     return sorted(n.name for n in G if n.type == 'rigidbodygraphics' and n.name.startswith('Ground_'))

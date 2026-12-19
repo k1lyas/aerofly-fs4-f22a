@@ -371,18 +371,30 @@ def screen_wear_map(n=1024, seed=7):
     return np.clip(haze, 0, 0.18)
 
 
+def write_darken_textures(out_dir, name, seen, size=64):
+    """A 'darken' material (shader hint darken, lads_darken): the light it leaves as its colour, the darkening as its
+    alpha (1 - seen) - right whether the shader multiplies by the colour or darkens by the alpha (not documented)."""
+    n = size
+    base = os.path.join(out_dir, name)
+    save_png(base + '_color.png', np.full((n, n, 3), seen, np.float32), np.full((n, n), 1.0 - seen, np.float32))
+    save_png(base + '_bump.png', np.full((n, n), 0.5, np.float32))
+    save_png(base + '_specular.png', np.zeros((n, n, 3), np.float32), np.ones((n, n), np.float32))
+    save_png(base + '_reflection.png', np.zeros((n, n, 3), np.float32))
+    save_png(base + '_ambient.png', np.ones((n, n, 3), np.float32))
+
+
 def write_glass_textures(out_dir, name, inside, tint=(0.36, 0.38, 0.40), opacity=0.07, reflection=0.32,
-                         specular=(0.0, 0.0, 0.0)):
+                         specular=(0.0, 0.0, 0.0), size=256, inner_reflection=0.04):
     """Canopy glass: `tint` / `opacity` the glass colour, `specular` the colour of the sun glints (a coated canopy's
     tint; the exterior glass shader's reflection is a strength only, red channel)."""
-    n = 256
+    n = size
     base = os.path.join(out_dir, name)
     save_png(base + '_color.png', np.full((n, n, 3), tint, np.float32), np.full((n, n), opacity, np.float32))
     save_png(base + '_bump.png', np.full((n, n), 0.5, np.float32))
     save_png(base + '_specular.png', np.full((n, n, 3), specular, np.float32), np.ones((n, n), np.float32))
     refl = np.zeros((n, n, 3), np.float32)
     if inside:
-        refl[:] = 0.04      # 0.10 until the cockpit build: hazy canopy with a bright sky glare from the seat
+        refl[:] = inner_reflection      # 0.10 until the cockpit build: hazy canopy with a bright sky glare from the seat
     else:
         refl[..., 0] = reflection
     save_png(base + '_reflection.png', refl)

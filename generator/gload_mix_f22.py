@@ -15,7 +15,24 @@ FLOW_DBA, FLOW_VOL, FLOW_UNDER = -15.42, 0.042, 8.0
 # noise and each other - buried)
 # (in-game 2026-12-10: the quick breath under long g hardly heard -> +6 dB)
 MIX = {'mask_breath': -8.0, 'mask_breath_fast': 2.0, 'gsuit_in': -6.0, 'gsuit_out': -6.0,
-       'buffet_light': -11.0, 'buffet_deep': -13.0}       # (-9 / -9: too rough, 2026-12-10)
+       'buffet_light': -11.0, 'buffet_deep': -13.0,       # (-9 / -9: too rough, 2026-12-10)
+       # vision under g (gload_f22, 2026-12-18): the heart, the pressure in the ears, the ringing after a G-LOC. Against
+       # the cockpit as it is at that moment: deep in the grey its noise is down to 0.2 (F22GHear, -14 dB)
+       # (heartbeat and ear_pressure are made by their peak, make_gload_sounds.BY_PEAK: their files sit 16 / 24 dB under
+       # LOUD in dBA - A-weighting hardly hears their low end - so these two are higher here)
+       'heartbeat': 7.0, 'ear_pressure': 14.0, 'ear_ring': -20.0}
+# (in game 2026-12-18 the heart and the pressure were lost under the engines: they now ride with the cockpit's level as
+# the breath does - x BREATH_GAIN by the engines' power, the heart also x the cockpit's fading (F22GHear) - so they
+# stay over the engines at full power and the heart quiets with them in a G-LOC, the user's idea) - not below
+# HEART_FADE_MIN of its level (with the cockpit's -16.5 dB it was gone in a G-LOC: breath and rumble only, the user)
+# (ear_pressure 2: hardly heard; 8 with the hollow part: still hardly heard in game; 14 - the user 2026-12-18)
+HEART_FADE = ((0.0, 0.45), (0.45, 0.45), (1.0, 1.0))      # F22GHear -> the heart's share (-7 dB in a G-LOC)     # (ear_pressure 2: hardly heard, the user 2026-12-18)
+# their share by the vision value (gload_f22 F22GVisionShown: 0 clear .. 1 black, 1 through a G-LOC)
+BY_VISION = {'heartbeat': ((0.05, 0.0), (0.15, 0.45), (0.4, 0.8), (0.7, 1.0)),     # (from the first grey: heavy load;
+             'ear_pressure': ((0.25, 0.0), (0.6, 0.6), (0.9, 1.0), (1.0, 3.0))}      # 0.3 heard only in a G-LOC)
+# (ear_pressure at 1.0 - the black and the G-LOC - x 3: hardly heard in a G-LOC, the user 2026-12-19 - a test)
+HEART_BPM = ((0.0, 120.0), (1.0, 165.0))     # the heart's rate by the vision value (the loop is made at HEART_BPM_FILE)
+HEART_BPM_FILE = 140.0
 # share of the level by g (the calm breath hands over to the quick one over 4.7-5.2 g: one rhythm at a time)
 BY_G = {'mask_breath': ((2.0, 0.0), (3.0, 1.0), (4.7, 1.0), (5.2, 0.0)),
         'mask_breath_fast': ((4.7, 0.0), (5.2, 0.85), (9.0, 1.0))}

@@ -20,7 +20,9 @@ DESCRIPTION = (
     "afterburner and allow supercruise without afterburner. Unofficial fan-made add-on%s, free under GPL-3: 3D model "
     "from the Grinnelli Designs DCS World mod, flight model and systems built on the F/A-18."
     % (' v' + VERSION if VERSION else ''))
-LANGS = ['en', 'br', 'cn', 'de', 'es', 'fr', 'id', 'it', 'jp', 'kr', 'pl', 'sv', 'th', 'tr']
+# the F/A-18's languages (4.10.1.1 added cz, fi, nl, pt, pt_br, zh_hans, zh_hant); the text stays English
+LANGS = ['en', 'br', 'cn', 'cz', 'de', 'es', 'fi', 'fr', 'id', 'it', 'jp', 'kr', 'nl', 'pl', 'pt', 'pt_br', 'sv', 'th',
+         'tr', 'zh_hans', 'zh_hant']
 
 t = open(os.path.join(DONOR, 'f18.tmc'), encoding='utf-8').read()
 descs = '\n'.join("""            <[localized_text][element][{i}]
@@ -41,6 +43,8 @@ values = {
     'MinimumAirspeed': '60.0', 'ApproachAirspeed': '75.0', 'MaximumMachNumber': '2.25', 'MaximumAltitude': '19800.0',
     'MaximumRange': '2960000.0', 'MaximumLoadRange': '2500000.0', 'MaximumFuelRange': '2960000.0',
     'MaximumFerryRange': '3200000.0',
+    # (1.0.1: the game's own pilot as in the F-15E and MB-339 - USAF patch; the F/A-18's pilot_jet wears a Swiss one)
+    'Pilot': 'pilot_jet_2',
 }
 for k, v in values.items():
     t = re.sub(r'(<\[[^\]]+\]\s*\[%s\]\s*\[)[^\]]*(\])' % k, lambda m: m.group(1) + v + m.group(2), t)

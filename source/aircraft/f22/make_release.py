@@ -31,7 +31,8 @@ GENERATOR = ['make_f22.py', 'make_f22_meta.py', 'ac_f22.py', 'breakage_f22.py', 
              'stores_f22.py', 'tvc_f22.py', 'cockpit_controls.py', 'cockpit_fit.py', 'mfd_f22.py', 'mfd_symbols.py', 'engine_sound_f22.py',
              'weapons_f22.py', 'liveries_f22.py', 'loads_f22.py', 'ground_f22.py', 'airdata_f22.py',
              # (1.0: the list had fallen behind the imports - checked against them below, generator_closure)
-             'stations_f22.py', 'shake_f22.py', 'gload_mix_f22.py', 'nozzle_fire_f22.py', 'refuel_f22.py']
+             'stations_f22.py', 'shake_f22.py', 'gload_mix_f22.py', 'nozzle_fire_f22.py', 'refuel_f22.py', 'gload_f22.py', 'donor_pin_f22.py',
+             'apu_doors_f22.py', 'comm_f22.py']
 DATA = {'parts.json': os.path.join(BUILD, 'parts.json'), 'geometry.json': os.path.join(A, 'work', 'geometry.json'),
         'anim.json': os.path.join(A, 'work', 'anim.json'), 'anim_pivots.json': os.path.join(A, 'work', 'anim_pivots.json')}
 DOCS = ['README.md', 'GUIDE.md', 'CREDITS.md', 'CHANGELOG.md', 'COCKPIT_CONTROLS.md', 'LIVERIES.md', 'CONTRIBUTING.md']     # (COCKPIT_CONTROLS.md: written by cockpit_controls.py)
@@ -77,11 +78,13 @@ The part we wrote, as the GPL asks for with every copy: the scripts that turn th
   `build/config.tmc` naming your output folder (see the IPACS aircraft SDK).
 - `aircraft/f22/make_f22.py` and the modules it imports - the configuration generator (the copy the installer runs is
   in `../generator/`).
-- `aircraft/f22/make_cockpit_sounds.py`, `make_damage_sounds.py`, `make_gload_sounds.py`, `make_launch_sound.py`,
-  `make_voices_kokoro.py`, `mfd_pages.py` - cockpit sounds, damage and g-load sounds (from CC0 Freesound recordings, not
+- `aircraft/f22/make_cockpit_sounds.py`, `make_damage_sounds.py`, `make_gload_sounds.py`, `make_start_sounds.py`, `make_launch_sound.py`,
+  `make_voices_kokoro.py`, `make_comm_voices.py`, `mfd_pages.py` - cockpit sounds, damage and g-load sounds (from CC0 Freesound recordings, not
   included), voice warnings, the still pictures of the screens.
 - `aircraft/f22/liveries_f22.py` - the community liveries: their colour maps from the authors' DCS skins (not included;
   see CREDITS.md for where to get them).
+- `aircraft/f22/livery_weathered_f22.py` - the USAF Weathered livery: per-panel tones measured on a reference photo
+  and painted onto our base livery (Blender, numpy, OpenCV; the photo is not included).
 - `aircraft/f22/livery_template_f22.py` - the livery template in `../livery_kit/template/` (areas named from the
   model's geometry, run in Blender and then plain Python).
 - `aircraft/f22/make_release.py`, `tools/clean_check.py` - release packaging and the check that no IPACS file is in a
@@ -99,7 +102,7 @@ def source_files():
     sh = ''.join(open(os.path.join(REPO, f), encoding='utf-8').read() for f in (a + '/build.sh', t + '/build_lib.sh'))
     start = [t + '/' + m for m in re.findall(r'\$T/([\w/]+\.(?:py|sh))', sh)] + [t + '/build_lib.sh', t + '/clean_check.py'] + \
             [a + '/' + f for f in ('build.sh', 'make_f22.py', 'make_f22_meta.py', 'ac_f22.py', 'mfd_pages.py',
-                                   'make_cockpit_sounds.py', 'make_damage_sounds.py', 'make_gload_sounds.py', 'make_launch_sound.py', 'make_voices_kokoro.py', 'liveries_f22.py', 'livery_template_f22.py', 'make_release.py', 'VERSION',
+                                   'make_cockpit_sounds.py', 'make_damage_sounds.py', 'make_gload_sounds.py', 'make_start_sounds.py', 'make_launch_sound.py', 'make_voices_kokoro.py', 'make_comm_voices.py', 'liveries_f22.py', 'livery_weathered_f22.py', 'livery_template_f22.py', 'make_release.py', 'VERSION',
                                    'release/release.json')]
     mods = {}
     for d in (t, t + '/diag', a):

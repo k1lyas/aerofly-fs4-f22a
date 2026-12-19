@@ -411,7 +411,76 @@ def appr_page(ns):
 
 
 
+def ground_page(ns):
+    """GROUND (1.0.1, the user 2026-12-19: a new player never found the crew's services in ICP OTHR -> GRND): the lower
+    MFD lights on the crew's power cart and shows this page while the crew is at the aircraft (make_f22). The load
+    presets on the left keys, written across the page level with them ('>' at the one set: as vertical key labels the
+    long names ran into each other, in game 2026-12-19); refuel 25 .. 100 % and STOP on the top keys (across, boxed:
+    the target while refuelling - vertical numbers in tall boxes read badly); what is going on and what to do on the
+    right; READY (bottom right) = GRND DONE - the crew leaves, the screen goes back to its knob (OFF after a cold
+    start). In place of the Hornet's attack radar page (no radar here)."""
+    import stations_f22, refuel_f22
+    p = Page(ns, 'Gnd')
+    AMBER = (1.0, 0.75, 0.2, 1.0)
+    # the side keys' heights on the lower MFD (its bezel is not the side MFDs' - sys_page's KY put the names 30-60 units
+    # above their keys there; measured on the user's screenshot 2026-12-19: page y = (927 - px) / 0.70, keys every
+    # ~102 px)
+    KY = (696, 550, 403, 257, 110)
+    SMALL = 26.0
+    p.label('GROUND CREW SERVICING', int(500 - 21 * TITLE * STRIDE / 2), 845, color=GREEN, size=TITLE)
+    # (the user 2026-12-19: what the top keys do was not clear) a line under their labels ('%' did not show in game,
+    # '^' not tried)
+    p.label('REFUEL TO, PERCENT', int(500 - 18 * SMALL * STRIDE / 2), 912, size=SMALL)
+    p.label('SELECT LOAD', 100, 770, size=SMALL)
+    # left: the presets level with their keys, '>' at the one set
+    for k, (n, *_r) in enumerate(stations_f22.PRESETS):
+        # (the plan's preset while one is set - stations_f22.plan)
+        mark = p.dyn('binary_to_text', 'F22GndPresetMark%d' % k, Input='F22DraftIsPreset%d.Output' % k, Text0=' ', Text1='>')
+        p.text(mark, 100, KY[k], 1, right=False, color=GREEN)
+        p.label(n, 135, KY[k])
+    # right: the state and what to do
+    x0, x1 = 430, 700
+    names = [p.dyn('constant_text', 'F22GndPresetName%d' % k, Input=n) for k, (n, *_r) in enumerate(stations_f22.PRESETS)]
+    names.append(p.dyn('constant_text', 'F22GndPresetCustom', Input='CUSTOM'))
+    preset0 = p.dyn('multiplexer_text', 'F22GndPresetText0', InputSelect='F22LoadPreset.Output', Inputs=' %s ' % ' '.join(names))
+    # (comm_f22: while the crew rearms)
+    busy = p.dyn('constant_text', 'F22GndLoadingText', Input='LOADING')
+    preset = p.dyn('multiplexer_text', 'F22GndPresetText', InputSelect='F22LoadBusy.Output', Inputs=' %s %s ' % (preset0, busy))
+    p.label('LOAD', x0, 760)
+    p.text(preset, x1, 760, 7, right=False, color=GREEN)
+    inv = p.dyn('inverse', 'F22GndFuelCapInv', Input='F22RefuelCap.Output')
+    pct = p.dyn('product', 'F22GndFuelPct', Inputs=' TotalFuel.Output %s 100.0 ' % inv)
+    p.label('FUEL PCT', x0, 710)
+    p.value(pct, x1 + _w(3), 710, 3, color=GREEN)
+    # the plan (stations_f22.plan): its preset's name while one is set, waiting for REARM
+    pnames = [p.dyn('constant_text', 'F22GndPlanName%d' % k, Input=n) for k, (n, *_r) in enumerate(stations_f22.PRESETS)]
+    pnames.append(p.dyn('constant_text', 'F22GndPlanCustom', Input='CUSTOM'))
+    plan0 = p.dyn('multiplexer_text', 'F22GndPlanText0', InputSelect='F22DraftPreset.Output', Inputs=' %s ' % ' '.join(pnames))
+    noplan = p.dyn('constant_text', 'F22GndNoPlan', Input='---')
+    plan = p.dyn('multiplexer_text', 'F22GndPlanText', InputSelect='F22DraftActive.Output', Inputs=' %s %s ' % (noplan, plan0))
+    p.label('NEW', x0, 610)
+    p.text(plan, x1, 610, 7, right=False, color=AMBER)
+    rf = p.dyn('binary_to_text', 'F22GndRefuelText', Input='F22RefuelOn.Output', Text0='---', Text1='ON')
+    p.label('REFUEL', x0, 660)
+    p.text(rf, x1, 660, 3, right=False, color=GREEN)
+    for y, t, c in ((540, 'LEFT KEYS:  LOAD,', None), (505, 'GO: REARM, CLR', None), (465, 'TOP KEYS:   REFUEL', None),
+                    (380, 'READY: THE CREW', AMBER), (340, 'LEAVES, THEN', AMBER), (300, 'BATT ON, APU,', AMBER),
+                    (260, 'ENGINES', AMBER), (160, 'CHECKLIST:', None), (120, 'MENU > CHK', None)):
+        p.label(t, x0, y, color=c, size=SMALL)
+    # the keys' labels (make_f22 puts them on the page's keys): the presets' keys bare (named on the page)
+    p.dyn('constant_text', 'F22GndLoadKeyName', Input=' ')
+    for k, t in enumerate(refuel_f22.TARGETS):
+        p.dyn('constant_text', 'F22GndFuelName%d' % k, Input='%d' % round(100 * t))
+    p.dyn('constant_text', 'F22GndFuelStopName', Input='STOP')
+    p.dyn('constant_text', 'F22GndReadyName', Input='READY')
+    # (the user 2026-12-19: REARM / CANCEL ran long down the side and the box round a vertical label broke the letters)
+    p.dyn('constant_text', 'F22GndRearmName', Input='GO')
+    p.dyn('constant_text', 'F22GndCancelName', Input='CLR')
+    p.install({'AttackRadarPageWithRadar', 'AttackRadarPage'})
+
+
 def pages(ns):
+    ground_page(ns)
     eng_page(ns)
     fcs_page(ns)
     sys_page(ns)

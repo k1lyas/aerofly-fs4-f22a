@@ -82,7 +82,7 @@ The missile launch (outside, and muffled in the cockpit) is cut from "Rocket Lau
 
 ## g-load and buffet sounds
 
-The pilot's breathing in the mask, the anti-g suit filling and venting and the cockpit rattling in buffet are built by our script (`source/aircraft/f22/make_gload_sounds.py`) from recordings on
+The pilot's breathing in the mask, the anti-g suit filling and venting, the cockpit rattling in buffet and, deep in a greyout, the heartbeat, the pressure in the ears and the ringing after a G-LOC are built by our script (`source/aircraft/f22/make_gload_sounds.py`) from recordings on
 Freesound (https://freesound.org), all released under CC0 (public domain dedication) - thank you to their authors:
 
 - "Mask Breathing (for Killer or other).ogg" by AWESOMETRAINMASTER1 (freesound.org/s/543010)
@@ -91,11 +91,22 @@ Freesound (https://freesound.org), all released under CC0 (public domain dedicat
 - "Slips air release v1" by mcpable (freesound.org/s/131934)
 - "Stovetop Heat Creaking 1" and "Stovetop Heat Creaking 3" by Filmscore (freesound.org/s/824870, freesound.org/s/824872)
 - "rattling screws.wav" by aerror (freesound.org/s/328766)
+- "S24-30 Human heartbeat; fast.wav" by craigsmith (freesound.org/s/675720)
+- "Low Rumble - loopable ambiance" by lennartgreen (freesound.org/s/638914)
+- "Ear Ringing (After explosion)" by dbdarby (freesound.org/s/365956)
+
+Under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/):
+
+- "Tire Bead Seater Air Blast" by j_soundeffects (https://freesound.org/people/j_soundeffects/sounds/863981/) - the APU
+  start; trimmed and faded
 
 ## Voice warnings
 
 Spoken with Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M, model under the Apache License 2.0), voice
 `af_heart`, passed through our intercom filter (`source/aircraft/f22/make_voices_kokoro.py`).
+
+The crew chief on the interphone and the pilot's radio calls: Kokoro-82M as well, voices `am_onyx` (crew chief) and
+`am_adam` (pilot), through our interphone and radio chains (`source/aircraft/f22/make_comm_voices.py`).
 
 ## Names
 

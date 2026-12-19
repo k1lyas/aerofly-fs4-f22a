@@ -135,8 +135,10 @@ def material_of(o):
             return GLASS_PLAIN, 'glass exterior', tex, kind
         return GLASS_OUT, 'glass exterior', tex, kind
     if 'aerofly_material' in o:
-        if o['aerofly_material'] in (GLASS_IN, HUD_GLASS_MAT):
+        if o['aerofly_material'] in (GLASS_IN, HUD_GLASS_MAT) or o['aerofly_material'] in getattr(C, 'EXTRA_GLASS', {}):
             return o['aerofly_material'], 'glass interior', {}, 'glass'
+        if o['aerofly_material'] in getattr(C, 'EXTRA_DARKEN', {}):      # (ac EXTRA_DARKEN: material -> light it leaves)
+            return o['aerofly_material'], 'darken', {}, 'darken'
         if o['aerofly_material'] == 'gapfill':
             return 'gapfill', 'standard exterior', {}, 'gap'
         if o['aerofly_material'].startswith('burner:'):
@@ -1198,10 +1200,17 @@ def main():
 
     for n, _ in ([] if os.environ.get('SKIP_TEX') else materials):
         if n in (GLASS_OUT, GLASS_IN, GLASS_PLAIN):
-            X.write_glass_textures(OUT, n, n == GLASS_IN, **(getattr(C, 'GLASS_OUTSIDE', {}) if n == GLASS_OUT else {}))
+            X.write_glass_textures(OUT, n, n == GLASS_IN, **(getattr(C, 'GLASS_OUTSIDE', {}) if n == GLASS_OUT else
+                                                            getattr(C, 'GLASS_INSIDE', {}) if n == GLASS_IN else {}))
             continue
         if n == HUD_GLASS_MAT:
             X.write_glass_textures(OUT, n, True, **C.HUD_COMBINER_GLASS)
+            continue
+        if n in getattr(C, 'EXTRA_GLASS', {}):        # aircraft glass of its own (ac EXTRA_GLASS: write_glass_textures arguments)
+            X.write_glass_textures(OUT, n, True, **C.EXTRA_GLASS[n])
+            continue
+        if n in getattr(C, 'EXTRA_DARKEN', {}):
+            X.write_darken_textures(OUT, n, C.EXTRA_DARKEN[n])
             continue
         tex, kind, nstrength = mat_src[n]
         if kind == 'display':

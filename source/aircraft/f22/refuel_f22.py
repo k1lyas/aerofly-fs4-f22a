@@ -1,4 +1,4 @@
-"""Ground refuelling from the R-11 (1.0, the user 2026-12-11): ICP OTHR -> REFUEL -> 25 / 50 / 75 / 100 % of the full
+"""Ground refuelling from the R-11 (1.0, the user 2026-12-11): ICP OTHR -> GRND -> REFUEL (OTHR -> REFUEL until 1.0.1) -> 25 / 50 / 75 / 100 % of the full
 capacity with the load carried (internal 8200 kg + 600 gal per hanging tank), STOP.
 
 Step 1 (this file now): the fuel alone - to see in game that the tanks, totals and cautions come back right before the
@@ -56,7 +56,8 @@ def dynamics(ns):
     o('logic_and', 'F22RefuelCanStart', Inputs=' OnGroundSensor.Output ParkingBrakeSet.Output F22RefuelStill.Output ')
     o('variable', 'F22RefuelOn', Value='0.0')
     o('variable', 'F22RefuelTarget', Value='1.0')
-    o('event_value', 'F22RefuelOnSet', Input='1.0', Events=' F22RefuelOn.Set F22RefuelCrew.Set ')
+    # (F22RfHotSet, ground_f22: the R-11's place latched at the call - 1.0.1)
+    o('event_value', 'F22RefuelOnSet', Input='1.0', Events=' F22RfHotSet.Trigger F22RefuelOn.Set F22RefuelCrew.Set ')
     o('event_value', 'F22RefuelStop', Input='0.0', Events=' F22RefuelOn.Set ')
     for k, t in enumerate(TARGETS):
         o('event_value', 'F22RefuelGo%d' % k, Input='%.2f' % t, Events=' F22RefuelTarget.Set F22RefuelOnSet.Trigger ')

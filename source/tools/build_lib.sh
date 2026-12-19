@@ -67,6 +67,20 @@ install() {
     if pgrep -f "Aerofly FS 4.app" >/dev/null; then echo "the game is running - close it, then: $0 install"; exit 1; fi
     "$T/install_aircraft.sh" "$BD" "$OUT" "$NAME"
     cp "$DONOR"/*.tsb "$GAME_AC/"
+    # the converter drops jobs when its work queue fills ('work queue background low is full' in its log, 2026-12-18:
+    # a new livery's colour and the previews came out missing or old, two reruns converted them): say what is behind
+    local behind=0
+    for r in "$BD"/*/option.tmc; do
+        [ -e "$r" ] || continue
+        grep -q 'Type.*repaint' "$r" || continue          # repaints only (the stores option has no card of its own)
+        d="$(dirname "$r")"; n="$(basename "$d")"
+        for p in "$d"/*.png "$d"/preview_${NAME}.tif; do
+            [ -e "$p" ] || continue
+            b="$(basename "$p")"; b="${b%.*}"; case "$b" in *_alpha) continue;; preview_*) b=preview;; *_bump) b="${b%_bump}_normal";; esac     # (a bump map becomes _normal.ttx)
+            if [ ! -f "$GAME_AC/$n/$b.ttx" ] || [ "$GAME_AC/$n/$b.ttx" -ot "$p" ]; then echo "NOT CONVERTED: $n/$b"; behind=1; fi
+        done
+    done
+    [ "$behind" = 0 ] || echo "some repaint textures were not converted - run $0 convert again"
     donor_files
     stock_copies
     echo "installed with $DONOR_LABEL sounds"

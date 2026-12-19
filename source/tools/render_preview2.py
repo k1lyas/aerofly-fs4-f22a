@@ -62,6 +62,9 @@ def shown_in_game(part, repaint):
         return False
     if part.startswith('D_') and part not in ('D_FinLeftBase', 'D_FinRightBase'):
         return False
+    # (1.0.1) the ground crew's equipment and the vision-under-g shells round the eye: not the aircraft
+    if part.startswith(('Ground_', 'GShell', 'GDeep', 'GFine')):
+        return False
     return not any(k in part for k in ('__B', '__FLAT', 'Flat', 'Burner_', 'HudProjection', 'Amber', '__LGearHandle'))
 
 

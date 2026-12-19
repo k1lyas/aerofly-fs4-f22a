@@ -42,7 +42,8 @@ What the pilot does about each (and what clears it), see FAILURES.md section 2 /
             doors have drag, estimate) to the landing
   ANTISKD   antiskid off (wheels lock under hard braking)
   FLAME     flameout: shut the engine down (FADEC off or throttle to cut-off), then relight as a ground start (APU
-            air, FADEC NORM, throttle out of cut-off; MOTOR if needed)
+            air, FADEC NORM, the throttle to cut-off and back to idle - the game's Engine Master binding; 1.0.1: a
+            throttle left at idle no longer starts its engine by itself; MOTOR only turns it while held)
   FIRE      FIRE warning and voice; the engine itself runs on as before. Fire switch on the ENG page (L FIRE left
             column, R FIRE right column - the DCS cockpit has no fire buttons): FIRE shuts that engine's fuel off
             (engine stops, box) and brings DSCH up two keys below; DSCH discharges the bottle - the fire goes out; FIRE
@@ -730,6 +731,11 @@ def dynamics(ns):
     o('multiplexer', 'F22FailPageTarget', InputSelect='F22FailPage2.Output', Inputs=' %d.0 0.0 ' % PAGE_SIZE)
     o('event_value', 'F22FailPageFlip', Input='F22FailPageTarget.Output', Events=' F22FailCursor.Set ')
     o('constant_text', 'F22AltGearMenuLabel', Input='ALT GR')
+    # G EFF (2026-12-17, the user: on the FAIL page): vision under g, G-LOC and redout on / off (gload_f22.F22GEffOn,
+    # on at start; RST leaves it)
+    o('linear_interpolation', 'F22GEffNext', Input='F22GEffOn.Output', Map=' (0.0 1.0) (1.0 0.0) ')
+    o('event_value', 'F22GEffToggle', Input='F22GEffNext.Output', Events=' F22GEffOn.Set ')
+    o('constant_text', 'F22GEffMenuLabel', Input='G EFF')
     for name, text in (('Fail', 'FAIL'), ('FailSel', 'SEL'), ('FailRand', 'RAND'), ('FailCond', 'COND'), ('FailPage', 'PAGE'),
                        ('FailRst', 'RST'), ('ExtLFire', 'L FIRE'), ('ExtRFire', 'R FIRE'), ('ExtDsch', 'DSCH')):
         o('constant_text', 'F22%sMenuLabel' % name, Input=text)
@@ -749,6 +755,7 @@ def dynamics(ns):
             11: menu_el('F22FailCondButton', 'F22FailCondMenuLabel.Output', 'F22FailCondToggle.Trigger', 'F22FailCond.Output'),
             12: menu_el('F22FailRstButton', 'F22FailRstMenuLabel.Output', 'F22FailReset.Trigger'),
             13: menu_el('F22FailPageButton', 'F22FailPageMenuLabel.Output', 'F22FailPageFlip.Trigger', 'F22FailPage2.Output'),
+            14: menu_el('F22GEffButton', 'F22GEffMenuLabel.Output', 'F22GEffToggle.Trigger', 'F22GEffOn.Output'),
             **{key: menu_el(name + 'Button', 'F22Fail%sMenuLabel.Output' % text.title(), name + '.Trigger')
                for key, name, text in jumps}})
         keep(D[prefix + 'EngineMenuPage'], {2}, {

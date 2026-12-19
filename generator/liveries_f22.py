@@ -47,6 +47,10 @@ LIVERIES = [
          member='Ace Combat - ISAF Air Force - Mobius One/f-22a_default.dds',
          name='Ace Combat - ISAF Air Force - 118th Tactical Fighter Wing "Mobius 1" F-22A Raptor', author='_BillyTheKid_',
          page='https://www.digitalcombatsimulator.com/en/files/filter/user-is-_BillyTheKid_/apply/'),
+    # our own (livery_weathered_f22.py, 2026-12-18): the base with a front-line patchwork of panel tones measured on a
+    # reference photo, and a metallic sheen - its colour and RoughMet are written there, nothing to decode
+    dict(folder='usaf_weathered', description='USAF Weathered', roughmet=True, name='USAF Weathered', author='UkrAF',
+         page=None),
     # Danksley's LICENSE.txt: redistribute with credit and a link to the file page
     dict(folder='crimson_squadron', description='Crimson',
          archive='F-22A-PW-Crimson-Squad-Highvis.zip', member='F-22A/Crimson 2nd Appearance/F-22_Diffuse.dds',
